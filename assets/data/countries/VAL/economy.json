@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "is_game_balance_only": true,
+  "balance_note": "Angka permainan fiktif untuk keseimbangan gameplay, bukan data ekonomi resmi.",
+  "starting_budget_units": 950,
+  "monthly_revenue_units": 290,
+  "monthly_expense_units": 295,
+  "gdp_index": 88,
+  "tax_rate_pct": 21,
+  "health_budget_pct": 12,
+  "education_budget_pct": 13
+}

@@ -241,7 +241,9 @@ InputFrame TouchInputProcessor::update(const TouchSample* samples,
                                        std::size_t sample_count,
                                        const TouchLayout& layout,
                                        bool debug_buttons_enabled,
-                                       bool model_test_buttons_enabled)
+                                       bool model_test_buttons_enabled,
+                                       const Rect* blocked_rects,
+                                       std::size_t blocked_rect_count)
 {
     InputFrame frame;
 
@@ -330,6 +332,22 @@ InputFrame TouchInputProcessor::update(const TouchSample* samples,
             }
         }
 
+        if (consumed)
+        {
+            continue;
+        }
+
+        if (blocked_rects != nullptr)
+        {
+            for (std::size_t r = 0; r < blocked_rect_count; ++r)
+            {
+                if (blocked_rects[r].contains(sample.x, sample.y))
+                {
+                    consumed = true;
+                    break;
+                }
+            }
+        }
         if (consumed)
         {
             continue;

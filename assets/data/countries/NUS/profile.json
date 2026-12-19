@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "NUS",
+  "name": "Republik Nusaraya",
+  "capital": "Pelabuhan Timur",
+  "government_type": "presidential_republic",
+  "government_label": "Republik Presidensial",
+  "head_title": "Presiden",
+  "npc_greeting": "Salam sejahtera, {title} {name}.",
+  "currency_code": "NSR",
+  "difficulty": "Mudah",
+  "flag_colors": ["#0F766E", "#FACC15", "#F8FAFC"],
+  "president_first_names": ["Ardian", "Nadia", "Bima", "Kirana", "Damar"],
+  "president_last_names": ["Suryo", "Halim", "Tanjung", "Baskoro", "Utama"]
+}

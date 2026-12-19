@@ -128,7 +128,9 @@ public:
                       std::size_t sample_count,
                       const TouchLayout& layout,
                       bool debug_buttons_enabled = true,
-                      bool model_test_buttons_enabled = false);
+                      bool model_test_buttons_enabled = false,
+                      const Rect* blocked_rects = nullptr,
+                      std::size_t blocked_rect_count = 0);
 
 private:
     static constexpr std::size_t kButtonCount = static_cast<std::size_t>(InputButton::Count);

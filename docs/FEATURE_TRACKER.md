@@ -14,11 +14,11 @@ Update this file in the same change that alters a feature's status, with evidenc
 | F-007 | Input layer + virtual joystick | 2 | P0 | Done (Redmi 9A Step 1 verified; safe-area updated) |
 | F-008 | Third-person camera with collision | 2 | P0 | Done (Redmi 9A Step 2A verified) |
 | F-009 | Player character + animations | 2 | P0 | Done (Redmi 9A Step 3B placeholder capsule verified) |
-| F-010 | Model/animation loader verification | 2 | P0 | In progress (Step 4 GLB/IQM test mode implemented; pending Redmi 9A benchmark) |
+| F-010 | Model/animation loader verification | 2 | P0 | In progress (GLB interim PASS: 20 instances ~52 FPS on Redmi 9A; IQM & heavy stress test pending) |
 | F-011 | Chunk streaming | 3 | P0 | Not started |
 | F-012 | Terrain + sky + day/night | 3 | P0 | Not started |
-| F-013 | Data-driven country loader + validator | 3 | P0 | Not started |
-| F-014 | Country selection UI | 3 | P0 | Not started |
+| F-013 | Data-driven country loader + validator | 3 | P0 | In progress (Langkah 1: cJSON v1.7.18 + 3 countries + host validator tests PASS; pending CI ARMv7 & Redmi 9A) |
+| F-014 | Country selection UI | 3 | P0 | In progress (Langkah 1: landscape CountrySelect + president name generator + data-driven speed bar; pending Redmi 9A) |
 | F-015 | Government types, cabinet, policies | 4 | P0 | Not started |
 | F-016 | Parliament and laws | 4 | P1 | Not started |
 | F-017 | Approval, stability, elections | 4 | P0 | Not started |

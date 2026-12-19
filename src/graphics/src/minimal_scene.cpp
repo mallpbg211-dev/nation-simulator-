@@ -4,6 +4,8 @@
 #include "ns/character/player_controller.hpp"
 #include "ns/core/log.hpp"
 #include "ns/core/model_bench_state.hpp"
+#include "ns/country/country_loader.hpp"
+#include "ns/country/country_select_state.hpp"
 #include "ns/input/raylib_input_adapter.hpp"
 #include "ns/platform/storage_test.hpp"
 
@@ -13,6 +15,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 namespace ns::graphics
@@ -25,6 +28,93 @@ constexpr const char* kLogTag = "NS_PHASE2";
 constexpr int kTargetWidth = 1600;
 constexpr int kTargetHeight = 720;
 constexpr int kTargetFps = 60;
+
+bool raylib_read_data_asset(const char* relative_path,
+                            char* out_buf,
+                            std::size_t out_cap,
+                            std::size_t& out_len,
+                            void* /*user_ctx*/)
+{
+    out_len = 0;
+    if (relative_path == nullptr || out_buf == nullptr || out_cap < 2)
+    {
+        return false;
+    }
+
+    char apk_path[256]{};
+    std::snprintf(apk_path, sizeof(apk_path), "data/%s", relative_path);
+    int bytes_read = 0;
+    unsigned char* raw = LoadFileData(apk_path, &bytes_read);
+    if (raw == nullptr || bytes_read <= 0)
+    {
+        if (raw != nullptr)
+        {
+            UnloadFileData(raw);
+        }
+        // Desktop host convenience fallback when running from repo root.
+        return ns::country::posix_read_asset("assets/data", relative_path, out_buf, out_cap, out_len);
+    }
+
+    const std::size_t copy_len =
+        std::min(static_cast<std::size_t>(bytes_read), out_cap - 1);
+    std::memcpy(out_buf, raw, copy_len);
+    out_buf[copy_len] = '\0';
+    out_len = copy_len;
+    UnloadFileData(raw);
+    return static_cast<std::size_t>(bytes_read) < out_cap;
+}
+
+Color to_raylib_color(const ns::country::RgbaColor& c)
+{
+    return Color{c.r, c.g, c.b, c.a};
+}
+
+class TapEdgeDetector
+{
+public:
+    bool next_new_tap(const ns::input::InputFrame& input, float& out_x, float& out_y)
+    {
+        bool found = false;
+        for (std::size_t i = 0; i < input.active_touch_count; ++i)
+        {
+            const std::int32_t id = input.active_touches[i].id;
+            if (!had_id(id))
+            {
+                out_x = input.active_touches[i].x;
+                out_y = input.active_touches[i].y;
+                found = true;
+                break;
+            }
+        }
+        prev_count_ = input.active_touch_count;
+        for (std::size_t i = 0; i < prev_count_ && i < ns::input::kMaxTouchSamples; ++i)
+        {
+            prev_ids_[i] = input.active_touches[i].id;
+        }
+        return found;
+    }
+
+    void reset()
+    {
+        prev_count_ = 0;
+    }
+
+private:
+    bool had_id(std::int32_t id) const
+    {
+        for (std::size_t i = 0; i < prev_count_ && i < ns::input::kMaxTouchSamples; ++i)
+        {
+            if (prev_ids_[i] == id)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    std::size_t prev_count_ = 0;
+    std::int32_t prev_ids_[ns::input::kMaxTouchSamples]{-1, -1, -1, -1, -1, -1, -1, -1};
+};
 
 struct ModelBenchRuntime
 {
@@ -548,34 +638,289 @@ void draw_input_overlay(const ns::input::InputFrame& input,
     }
 }
 
+void draw_country_select_screen(const ns::country::CountrySessionState& session,
+                                const ns::country::CountrySelectLayout& ui_layout,
+                                const ns::input::TouchLayout& touch_layout,
+                                int screen_w,
+                                int screen_h)
+{
+    const int x0 = static_cast<int>(touch_layout.safe_area.left);
+    const int y0 = static_cast<int>(touch_layout.safe_area.top);
+
+    DrawText("NATION SIMULATOR  |  PILIH NEGARA", x0, y0 + 6, 30, RAYWHITE);
+    DrawText(TextFormat("Republik Presidensial (Data JSON via cJSON)  |  %dx%d %s",
+                        screen_w,
+                        screen_h,
+                        (screen_w > screen_h) ? "LANDSCAPE" : "PORTRAIT"),
+             x0,
+             y0 + 44,
+             18,
+             SKYBLUE);
+
+    const ns::country::UiRect& qdbg = ui_layout.quick_debug_button;
+    DrawRectangle(static_cast<int>(qdbg.x),
+                  static_cast<int>(qdbg.y),
+                  static_cast<int>(qdbg.w),
+                  static_cast<int>(qdbg.h),
+                  Color{52, 60, 74, 210});
+    DrawRectangleLines(static_cast<int>(qdbg.x),
+                       static_cast<int>(qdbg.y),
+                       static_cast<int>(qdbg.w),
+                       static_cast<int>(qdbg.h),
+                       Color{170, 195, 225, 255});
+    DrawText("MODE DEBUG", static_cast<int>(qdbg.x) + 14, static_cast<int>(qdbg.y) + 18, 20, RAYWHITE);
+    DrawText("TES PHASE 2", static_cast<int>(qdbg.x) + 14, static_cast<int>(qdbg.y) + 46, 15, LIGHTGRAY);
+
+    if (!session.catalog_loaded || session.catalog.country_count == 0)
+    {
+        DrawRectangle(x0, y0 + 120, screen_w - x0 * 2, 140, Color{90, 24, 24, 220});
+        DrawRectangleLines(x0, y0 + 120, screen_w - x0 * 2, 140, RED);
+        DrawText("GAGAL MEMUAT DATA NEGARA (assets/data/countries/)", x0 + 20, y0 + 144, 22, RED);
+        DrawText(session.load_error, x0 + 20, y0 + 184, 18, RAYWHITE);
+        return;
+    }
+
+    for (std::size_t i = 0; i < ui_layout.card_count && i < session.catalog.country_count; ++i)
+    {
+        const ns::country::CountryData& c = session.catalog.countries[i];
+        const ns::country::UiRect& r = ui_layout.country_cards[i];
+        const int rx = static_cast<int>(r.x);
+        const int ry = static_cast<int>(r.y);
+        const int rw = static_cast<int>(r.w);
+        const int rh = static_cast<int>(r.h);
+        const bool selected = (i == session.selected_country_index);
+
+        DrawRectangle(rx,
+                      ry,
+                      rw,
+                      rh,
+                      selected ? Color{30, 58, 92, 235} : Color{20, 32, 48, 215});
+        DrawRectangleLinesEx(
+            Rectangle{r.x, r.y, r.w, r.h}, selected ? 3.0f : 1.0f, selected ? GOLD : Color{95, 130, 175, 220});
+
+        // Procedural multi-stripe flag emblem from data flag_colors
+        const int flag_x = rx + 16;
+        const int flag_y = ry + 16;
+        const int flag_w = 78;
+        const int flag_h = 48;
+        const std::size_t stripes = std::max<std::size_t>(1, c.profile.flag_color_count);
+        const int stripe_h = flag_h / static_cast<int>(stripes);
+        for (std::size_t s = 0; s < stripes; ++s)
+        {
+            const int sy = flag_y + static_cast<int>(s) * stripe_h;
+            const int sh = (s + 1 == stripes) ? (flag_y + flag_h - sy) : stripe_h;
+            DrawRectangle(flag_x, sy, flag_w, sh, to_raylib_color(c.profile.flag_colors[s]));
+        }
+        DrawRectangleLines(flag_x, flag_y, flag_w, flag_h, WHITE);
+
+        DrawText(c.profile.name, flag_x + flag_w + 14, flag_y + 2, 22, RAYWHITE);
+        DrawText(TextFormat("Ibu Kota: %s  [Tier %s]", c.profile.capital, c.tier_info.tier),
+                 flag_x + flag_w + 14,
+                 flag_y + 30,
+                 16,
+                 LIGHTGRAY);
+
+        DrawText(c.profile.government_label, rx + 16, ry + 84, 18, SKYBLUE);
+        DrawText(TextFormat("Kesulitan: %s  |  Kurs: %s",
+                            c.profile.difficulty,
+                            c.profile.currency_code),
+                 rx + 16,
+                 ry + 112,
+                 17,
+                 GOLD);
+
+        DrawLine(rx + 16, ry + 144, rx + rw - 16, ry + 144, Color{70, 100, 140, 180});
+
+        DrawText(TextFormat("Anggaran Awal : %d unit", c.economy.starting_budget_units),
+                 rx + 16,
+                 ry + 160,
+                 18,
+                 Color{140, 235, 175, 255});
+        DrawText(TextFormat("Approval Awal : %d%%  |  Stabilitas: %d%%",
+                            c.government.approval_initial,
+                            c.government.stability_initial),
+                 rx + 16,
+                 ry + 190,
+                 18,
+                 RAYWHITE);
+        DrawText(TextFormat("Kursi Parlemen: %d / %d",
+                            c.government.governing_coalition_seats,
+                            c.government.parliament_total_seats),
+                 rx + 16,
+                 ry + 220,
+                 17,
+                 LIGHTGRAY);
+        DrawText(TextFormat("Jabatan: %s  |  Kementerian: %u",
+                            c.profile.head_title,
+                            static_cast<unsigned>(c.government.ministry_count)),
+                 rx + 16,
+                 ry + 250,
+                 16,
+                 LIGHTGRAY);
+        DrawText("(Angka permainan fiktif, bukan data resmi)",
+                 rx + 16,
+                 ry + rh - 30,
+                 14,
+                 Color{175, 190, 210, 210});
+    }
+
+    // Bottom preview & action buttons
+    const ns::country::CountryData* active = session.active_country();
+    const ns::country::UiRect& reroll_btn = ui_layout.reroll_name_button;
+    const ns::country::UiRect& start_btn = ui_layout.start_button;
+
+    const int info_w = static_cast<int>(reroll_btn.x) - x0 - 16;
+    const int info_y = static_cast<int>(start_btn.y);
+    const int info_h = static_cast<int>(start_btn.h);
+    DrawRectangle(x0, info_y, info_w, info_h, Color{14, 24, 38, 225});
+    DrawRectangleLines(x0, info_y, info_w, info_h, Color{85, 125, 175, 220});
+
+    if (active != nullptr)
+    {
+        DrawText(TextFormat("%s Terpilih: %s  (%s)",
+                            active->profile.head_title,
+                            session.president_name,
+                            active->profile.name),
+                 x0 + 16,
+                 info_y + 14,
+                 22,
+                 GOLD);
+        DrawText(TextFormat("Sapaan NPC: \"%s\"  |  Kecepatan Data: %u opsi",
+                            session.npc_greeting,
+                            static_cast<unsigned>(session.catalog.time_config.speed_count)),
+                 x0 + 16,
+                 info_y + 48,
+                 17,
+                 RAYWHITE);
+    }
+
+    DrawRectangle(static_cast<int>(reroll_btn.x),
+                  static_cast<int>(reroll_btn.y),
+                  static_cast<int>(reroll_btn.w),
+                  static_cast<int>(reroll_btn.h),
+                  Color{50, 76, 108, 230});
+    DrawRectangleLines(static_cast<int>(reroll_btn.x),
+                       static_cast<int>(reroll_btn.y),
+                       static_cast<int>(reroll_btn.w),
+                       static_cast<int>(reroll_btn.h),
+                       WHITE);
+    DrawText("ACAK NAMA",
+             static_cast<int>(reroll_btn.x) + 28,
+             static_cast<int>(reroll_btn.y) + 18,
+             22,
+             RAYWHITE);
+    DrawText("DARI DATA NEGARA",
+             static_cast<int>(reroll_btn.x) + 22,
+             static_cast<int>(reroll_btn.y) + 50,
+             15,
+             LIGHTGRAY);
+
+    DrawRectangle(static_cast<int>(start_btn.x),
+                  static_cast<int>(start_btn.y),
+                  static_cast<int>(start_btn.w),
+                  static_cast<int>(start_btn.h),
+                  Color{42, 132, 82, 240});
+    DrawRectangleLines(static_cast<int>(start_btn.x),
+                       static_cast<int>(start_btn.y),
+                       static_cast<int>(start_btn.w),
+                       static_cast<int>(start_btn.h),
+                       WHITE);
+    DrawText("MULAI MEMERINTAH",
+             static_cast<int>(start_btn.x) + 24,
+             static_cast<int>(start_btn.y) + 20,
+             24,
+             RAYWHITE);
+    DrawText("MASUK KE SCENE",
+             static_cast<int>(start_btn.x) + 72,
+             static_cast<int>(start_btn.y) + 52,
+             16,
+             Color{220, 255, 230, 255});
+}
+
+void draw_playing_topbar(const ns::country::CountrySessionState& session,
+                         const ns::country::CountrySelectLayout& ui_layout)
+{
+    const ns::country::UiRect& back = ui_layout.back_to_countries_button;
+    DrawRectangle(static_cast<int>(back.x),
+                  static_cast<int>(back.y),
+                  static_cast<int>(back.w),
+                  static_cast<int>(back.h),
+                  Color{48, 62, 84, 200});
+    DrawRectangleLines(static_cast<int>(back.x),
+                       static_cast<int>(back.y),
+                       static_cast<int>(back.w),
+                       static_cast<int>(back.h),
+                       Color{180, 205, 235, 255});
+    DrawText("PILIH NEGARA", static_cast<int>(back.x) + 14, static_cast<int>(back.y) + 18, 18, RAYWHITE);
+    DrawText("MENU AWAL", static_cast<int>(back.x) + 14, static_cast<int>(back.y) + 46, 15, LIGHTGRAY);
+
+    for (std::size_t i = 0; i < ui_layout.speed_button_count; ++i)
+    {
+        const ns::country::UiRect& sr = ui_layout.speed_buttons[i];
+        const ns::country::TimeSpeedOption& opt = session.catalog.time_config.speeds[i];
+        const bool active = (i == session.active_speed_index);
+        DrawRectangle(static_cast<int>(sr.x),
+                      static_cast<int>(sr.y),
+                      static_cast<int>(sr.w),
+                      static_cast<int>(sr.h),
+                      active ? Color{55, 150, 105, 230} : Color{32, 46, 66, 190});
+        DrawRectangleLines(static_cast<int>(sr.x),
+                           static_cast<int>(sr.y),
+                           static_cast<int>(sr.w),
+                           static_cast<int>(sr.h),
+                           active ? WHITE : Color{140, 175, 215, 220});
+        DrawText(opt.label, static_cast<int>(sr.x) + 14, static_cast<int>(sr.y) + 18, 22, RAYWHITE);
+        DrawText(TextFormat("%.0fx", static_cast<double>(opt.multiplier)),
+                 static_cast<int>(sr.x) + 14,
+                 static_cast<int>(sr.y) + 48,
+                 15,
+                 active ? YELLOW : LIGHTGRAY);
+    }
+}
+
 void draw_hud(const ns::core::Phase1AppState& state,
               const ns::input::InputFrame& input,
               const ns::input::TouchLayout& layout,
               const ns::camera::OrbitCamera& orbit_cam,
               const ns::character::PlayerController& player,
               const ns::core::ModelBenchmarkState& bench,
+              const ns::country::CountrySessionState& session,
               int screen_w,
               int screen_h,
               float raw_dt,
               bool debug_mode)
 {
     const int x0 = static_cast<int>(layout.safe_area.left);
-    const int y0 = static_cast<int>(layout.safe_area.top);
+    const int y0 = static_cast<int>(layout.safe_area.top) + 92;
     const int fps = GetFPS();
     const float frame_ms = raw_dt * 1000.0f;
+    const ns::country::CountryData* active_country = session.active_country();
+    const ns::country::TimeSpeedOption* active_speed = session.active_speed();
 
     if (!debug_mode)
     {
-        DrawRectangle(x0, y0, 380, 56, Color{10, 16, 26, 175});
-        DrawRectangleLines(x0, y0, 380, 56, Color{80, 120, 170, 200});
-        DrawText(TextFormat("FPS: %d  |  %s %.1f m/s",
+        DrawRectangle(x0, y0, 620, 64, Color{10, 16, 26, 185});
+        DrawRectangleLines(x0, y0, 620, 64, Color{80, 120, 170, 210});
+        DrawText(TextFormat("FPS: %d  |  %s %.1f m/s  |  Kecepatan: %s",
                             fps,
                             locomotion_label(player.locomotion_state()),
-                            static_cast<double>(player.current_speed_mps())),
+                            static_cast<double>(player.current_speed_mps()),
+                            (active_speed != nullptr) ? active_speed->label : "-"),
                  x0 + 14,
-                 y0 + 16,
-                 22,
+                 y0 + 10,
+                 19,
                  RAYWHITE);
+        if (active_country != nullptr)
+        {
+            DrawText(TextFormat("%s  |  %s %s",
+                                active_country->profile.name,
+                                active_country->profile.head_title,
+                                session.president_name),
+                     x0 + 14,
+                     y0 + 36,
+                     17,
+                     GOLD);
+        }
         return;
     }
 
@@ -584,7 +929,12 @@ void draw_hud(const ns::core::Phase1AppState& state,
     DrawRectangle(x0, y0, 740, 272, Color{10, 16, 26, 205});
     DrawRectangleLines(x0, y0, 740, 272, Color{80, 120, 170, 255});
 
-    DrawText("NATION SIMULATOR  |  PHASE 2 DEBUG", x0 + 14, y0 + 10, 18, RAYWHITE);
+    DrawText(TextFormat("NATION SIMULATOR  |  PHASE 2/LANGKAH 1 DEBUG (%s)",
+                        (active_country != nullptr) ? active_country->profile.id : "NO DATA"),
+             x0 + 14,
+             y0 + 10,
+             18,
+             RAYWHITE);
     DrawText(TextFormat("FPS: %d (%.1f ms)  |  %dx%d (%s)",
                         fps,
                         static_cast<double>(frame_ms),
@@ -678,13 +1028,13 @@ void draw_hud(const ns::core::Phase1AppState& state,
 
     if (bench.active)
     {
-        const int by = y0 + 280;
-        DrawRectangle(x0, by, 740, 188, Color{14, 20, 34, 220});
-        DrawRectangleLines(x0, by, 740, 188, Color{130, 115, 210, 255});
+        const int by = y0 + 278;
+        DrawRectangle(x0, by, 740, 172, Color{14, 20, 34, 220});
+        DrawRectangleLines(x0, by, 740, 172, Color{130, 115, 210, 255});
 
         DrawText("STEP 4 MODEL BENCHMARK  (ES2: CPU Skinning + rlUpdateVertexBuffer)",
                  x0 + 14,
-                 by + 10,
+                 by + 8,
                  17,
                  Color{200, 190, 255, 255});
 
@@ -699,7 +1049,7 @@ void draw_hud(const ns::core::Phase1AppState& state,
                             ns::core::model_format_label(bench.format),
                             status_str),
                  x0 + 14,
-                 by + 36,
+                 by + 32,
                  17,
                  status_col);
 
@@ -709,7 +1059,7 @@ void draw_hud(const ns::core::Phase1AppState& state,
                             bench.bone_count,
                             bench.anim_count),
                  x0 + 14,
-                 by + 64,
+                 by + 58,
                  16,
                  RAYWHITE);
 
@@ -719,7 +1069,7 @@ void draw_hud(const ns::core::Phase1AppState& state,
                             ns::core::anim_clip_label(bench.clip),
                             bench.current_anim_frames),
                  x0 + 14,
-                 by + 90,
+                 by + 84,
                  16,
                  SKYBLUE);
 
@@ -729,19 +1079,19 @@ void draw_hud(const ns::core::Phase1AppState& state,
                             fps,
                             static_cast<double>(frame_ms)),
                  x0 + 14,
-                 by + 118,
+                 by + 110,
                  18,
                  fps_col);
 
         if (bench.error_msg[0] != '\0')
         {
-            DrawText(TextFormat("Error: %s", bench.error_msg), x0 + 14, by + 148, 16, RED);
+            DrawText(TextFormat("Error: %s", bench.error_msg), x0 + 14, by + 138, 16, RED);
         }
         else
         {
             DrawText("Use +/- COUNT to test 1/5/10/20 simultaneous animated instances",
                      x0 + 14,
-                     by + 148,
+                     by + 138,
                      15,
                      LIGHTGRAY);
         }
@@ -752,7 +1102,7 @@ void draw_hud(const ns::core::Phase1AppState& state,
 
 int run_phase1_scene(ns::core::Phase1AppState& state)
 {
-    InitWindow(kTargetWidth, kTargetHeight, "NATION SIMULATOR - Phase 2");
+    InitWindow(kTargetWidth, kTargetHeight, "NATION SIMULATOR");
     SetTargetFPS(kTargetFps);
 
     NS_LOG_I(kLogTag,
@@ -762,6 +1112,32 @@ int run_phase1_scene(ns::core::Phase1AppState& state)
 
     // Preserve Phase 1 startup storage round-trip verification.
     trigger_storage_test(state);
+
+    // Load data-driven country catalog and time speeds from APK assets/data/.
+    ns::country::CountrySessionState country_session;
+    const ns::country::ValidationResult catalog_res =
+        ns::country::load_country_catalog(raylib_read_data_asset, nullptr, country_session.catalog);
+    country_session.catalog_loaded = catalog_res.ok;
+    if (catalog_res.ok)
+    {
+        country_session.initialize_from_catalog();
+        NS_LOG_I(kLogTag,
+                 "Country catalog loaded: countries=%u speeds=%u selected=%s president='%s'",
+                 static_cast<unsigned>(country_session.catalog.country_count),
+                 static_cast<unsigned>(country_session.catalog.time_config.speed_count),
+                 (country_session.active_country() != nullptr)
+                     ? country_session.active_country()->profile.id
+                     : "-",
+                 country_session.president_name);
+    }
+    else
+    {
+        std::snprintf(country_session.load_error,
+                      sizeof(country_session.load_error),
+                      "%s",
+                      catalog_res.error);
+        NS_LOG_E(kLogTag, "Country catalog load FAILED: %s", catalog_res.error);
+    }
 
     ns::camera::OrbitCamera orbit_camera;
     ns::character::PlayerController player;
@@ -777,6 +1153,7 @@ int run_phase1_scene(ns::core::Phase1AppState& state)
     rl_camera.projection = CAMERA_PERSPECTIVE;
 
     ns::input::RaylibInputAdapter input_adapter;
+    TapEdgeDetector ui_tap_detector;
     bool debug_mode = false;
     ModelBenchRuntime bench_runtime;
 
@@ -795,13 +1172,102 @@ int run_phase1_scene(ns::core::Phase1AppState& state)
 
         const int screen_w = GetScreenWidth();
         const int screen_h = GetScreenHeight();
+        const ns::input::TouchLayout pre_layout = ns::input::TouchLayout::for_screen(
+            static_cast<float>(screen_w), static_cast<float>(screen_h), input_adapter.safe_area());
+
+        const ns::country::CountrySelectLayout ui_layout =
+            ns::country::CountrySelectLayout::for_screen(
+                static_cast<float>(screen_w),
+                static_cast<float>(screen_h),
+                pre_layout.safe_area.left,
+                pre_layout.safe_area.top,
+                pre_layout.safe_area.right,
+                pre_layout.safe_area.bottom,
+                country_session.catalog.country_count,
+                country_session.catalog.time_config.speed_count);
+
+        ns::input::Rect blocked_rects[1 + ns::country::kMaxTimeSpeeds]{};
+        std::size_t blocked_count = 0;
+        if (country_session.screen_mode == ns::country::GameScreenMode::Playing)
+        {
+            blocked_rects[blocked_count++] = ns::input::Rect{
+                ui_layout.back_to_countries_button.x,
+                ui_layout.back_to_countries_button.y,
+                ui_layout.back_to_countries_button.w,
+                ui_layout.back_to_countries_button.h,
+            };
+            for (std::size_t i = 0; i < ui_layout.speed_button_count; ++i)
+            {
+                blocked_rects[blocked_count++] = ns::input::Rect{
+                    ui_layout.speed_buttons[i].x,
+                    ui_layout.speed_buttons[i].y,
+                    ui_layout.speed_buttons[i].w,
+                    ui_layout.speed_buttons[i].h,
+                };
+            }
+        }
+
+        const bool in_playing =
+            (country_session.screen_mode == ns::country::GameScreenMode::Playing);
         const ns::input::InputFrame input = input_adapter.poll(
             focused,
             static_cast<float>(screen_w),
             static_cast<float>(screen_h),
-            debug_mode,
-            bench_runtime.state.active);
+            in_playing && debug_mode,
+            in_playing && bench_runtime.state.active,
+            blocked_rects,
+            blocked_count);
         const ns::input::TouchLayout& layout = input_adapter.layout();
+
+        float tap_x = 0.0f;
+        float tap_y = 0.0f;
+        if (!state.paused && ui_tap_detector.next_new_tap(input, tap_x, tap_y))
+        {
+            const ns::country::CountryUiAction ui_act =
+                country_session.handle_tap(tap_x, tap_y, ui_layout);
+            if (ui_act == ns::country::CountryUiAction::QuickDebug)
+            {
+                debug_mode = true;
+                ui_tap_detector.reset();
+            }
+            else if (ui_act == ns::country::CountryUiAction::StartGame)
+            {
+                ui_tap_detector.reset();
+                NS_LOG_I(kLogTag,
+                         "Started country=%s president='%s'",
+                         (country_session.active_country() != nullptr)
+                             ? country_session.active_country()->profile.id
+                             : "-",
+                         country_session.president_name);
+            }
+            else if (ui_act == ns::country::CountryUiAction::ReturnToCountrySelect)
+            {
+                bench_runtime.state.active = false;
+                unload_bench_model(bench_runtime);
+                ns::core::reset_bench_load_metrics(bench_runtime.state);
+                ui_tap_detector.reset();
+            }
+            else if (ui_act == ns::country::CountryUiAction::SelectSpeed &&
+                     country_session.active_speed() != nullptr)
+            {
+                NS_LOG_I(kLogTag,
+                         "Time speed selected: %s (%.1fx)",
+                         country_session.active_speed()->label,
+                         static_cast<double>(country_session.active_speed()->multiplier));
+            }
+        }
+
+        const float raw_dt = GetFrameTime();
+        ns::core::step_phase1_state(state, raw_dt);
+
+        if (country_session.screen_mode == ns::country::GameScreenMode::CountrySelect)
+        {
+            BeginDrawing();
+            ClearBackground(Color{16, 26, 40, 255});
+            draw_country_select_screen(country_session, ui_layout, layout, screen_w, screen_h);
+            EndDrawing();
+            continue;
+        }
 
         if (!state.paused && input.just_pressed(ns::input::InputButton::DebugToggle))
         {
@@ -855,9 +1321,6 @@ int run_phase1_scene(ns::core::Phase1AppState& state)
             }
         }
 
-        const float raw_dt = GetFrameTime();
-        ns::core::step_phase1_state(state, raw_dt);
-
         float sim_dt = 0.0f;
         if (!state.paused)
         {
@@ -904,6 +1367,7 @@ int run_phase1_scene(ns::core::Phase1AppState& state)
         }
         EndMode3D();
 
+        draw_playing_topbar(country_session, ui_layout);
         draw_input_overlay(input, layout, debug_mode, bench_runtime.state);
         draw_hud(state,
                  input,
@@ -911,6 +1375,7 @@ int run_phase1_scene(ns::core::Phase1AppState& state)
                  orbit_camera,
                  player,
                  bench_runtime.state,
+                 country_session,
                  screen_w,
                  screen_h,
                  raw_dt,

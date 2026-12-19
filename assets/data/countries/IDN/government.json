@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "approval_initial": 58,
+  "stability_initial": 64,
+  "parliament_total_seats": 100,
+  "governing_coalition_seats": 54,
+  "ministries": ["finance", "health", "education"]
+}

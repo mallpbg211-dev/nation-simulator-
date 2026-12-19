@@ -88,6 +88,31 @@ target_link_libraries(ns_character
 )
 
 # ---------------------------------------------------------------------------
+# third-party JSON parser: cJSON v1.7.18 (MIT License, pure C89, no exceptions)
+# ---------------------------------------------------------------------------
+add_library(cjson STATIC
+    third_party/cjson/cJSON.c
+)
+target_include_directories(cjson PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cjson
+)
+
+# ---------------------------------------------------------------------------
+# country data & selection logic (raylib-free, host-testable)
+# ---------------------------------------------------------------------------
+add_library(ns_country STATIC
+    src/country/src/country_loader.cpp
+    src/country/src/country_select_state.cpp
+)
+target_include_directories(ns_country PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/country/include
+)
+target_link_libraries(ns_country
+    PUBLIC ns_core
+    PRIVATE cjson ns_compile_options
+)
+
+# ---------------------------------------------------------------------------
 # Native application (raylib + platform + input + graphics + composition root)
 # ---------------------------------------------------------------------------
 if(NS_BUILD_APP)
@@ -139,7 +164,7 @@ if(NS_BUILD_APP)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/include
     )
     target_link_libraries(ns_graphics
-        PUBLIC ns_core ns_platform ns_input ns_camera ns_character
+        PUBLIC ns_core ns_platform ns_input ns_camera ns_character ns_country
         PRIVATE raylib ns_compile_options
     )
 
@@ -154,7 +179,9 @@ if(NS_BUILD_APP)
             ns_input_logic
             ns_camera
             ns_character
+            ns_country
             ns_core
+            cjson
             raylib
             android
             log
@@ -175,7 +202,9 @@ if(NS_BUILD_APP)
             ns_input_logic
             ns_camera
             ns_character
+            ns_country
             ns_core
+            cjson
             raylib
             ns_compile_options
         )
@@ -207,4 +236,11 @@ if(NS_BUILD_HOST_TESTS)
     add_executable(test_model_bench_state tests/test_model_bench_state.cpp)
     target_link_libraries(test_model_bench_state PRIVATE ns_core ns_compile_options)
     add_test(NAME model_bench_state COMMAND test_model_bench_state)
+
+    add_executable(test_country_loader tests/test_country_loader.cpp)
+    target_compile_definitions(test_country_loader PRIVATE
+        NS_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/data"
+    )
+    target_link_libraries(test_country_loader PRIVATE ns_country ns_core ns_compile_options)
+    add_test(NAME country_loader COMMAND test_country_loader)
 endif()

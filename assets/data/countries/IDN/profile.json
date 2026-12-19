@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "IDN",
+  "name": "Indonesia",
+  "capital": "Jakarta",
+  "government_type": "presidential_republic",
+  "government_label": "Republik Presidensial",
+  "head_title": "Presiden",
+  "npc_greeting": "Selamat pagi, {title} {name}!",
+  "currency_code": "IDR",
+  "difficulty": "Sedang",
+  "flag_colors": ["#CE1126", "#FFFFFF"],
+  "president_first_names": ["Bagas", "Raka", "Dewi", "Sinta", "Adi", "Lestari"],
+  "president_last_names": ["Pratama", "Wijaya", "Kusuma", "Santoso", "Mahendra", "Nugroho"]
+}

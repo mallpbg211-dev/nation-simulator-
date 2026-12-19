@@ -227,6 +227,18 @@ void test_model_test_buttons_gating_and_sizes()
     check(f1.look_touch_id == -1, "visible ModelLoadGlb consumes touch without camera look");
 }
 
+void test_blocked_rects_prevent_joystick_activation()
+{
+    ns::input::TouchInputProcessor proc;
+    const ns::input::TouchLayout layout = ns::input::TouchLayout::for_screen(1600.0f, 720.0f);
+    const ns::input::Rect top_bar_btn{24.0f, 24.0f, 168.0f, 80.0f};
+
+    // Touch inside left 40% zone, but inside top_bar_btn -> must NOT activate joystick.
+    const ns::input::TouchSample tap_bar[] = {{12, 80.0f, 50.0f}};
+    const ns::input::InputFrame f0 = proc.update(tap_bar, 1, layout, false, false, &top_bar_btn, 1);
+    check(!f0.joystick.active, "blocked top-bar rect prevents floating joystick activation");
+}
+
 } // namespace
 
 int main()
@@ -237,6 +249,7 @@ int main()
     test_reset_prevents_stuck_touches();
     test_safe_area_margins_and_debug_visibility();
     test_model_test_buttons_gating_and_sizes();
+    test_blocked_rects_prevent_joystick_activation();
 
     if (g_failures != 0)
     {

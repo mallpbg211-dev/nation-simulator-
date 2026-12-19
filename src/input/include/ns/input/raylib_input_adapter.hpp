@@ -17,7 +17,9 @@ public:
                     float screen_width,
                     float screen_height,
                     bool debug_buttons_enabled = true,
-                    bool model_test_buttons_enabled = false);
+                    bool model_test_buttons_enabled = false,
+                    const Rect* blocked_rects = nullptr,
+                    std::size_t blocked_rect_count = 0);
     const TouchLayout& layout() const;
 
 private:

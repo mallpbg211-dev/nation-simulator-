@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "VAL",
+  "name": "Republik Valoria",
+  "capital": "Kota Sentral",
+  "government_type": "presidential_republic",
+  "government_label": "Republik Presidensial",
+  "head_title": "Presiden",
+  "npc_greeting": "Hormat kami, {title} {name}.",
+  "currency_code": "VLR",
+  "difficulty": "Menantang",
+  "flag_colors": ["#1D4ED8", "#E2E8F0", "#B91C1C"],
+  "president_first_names": ["Mateo", "Elena", "Lucas", "Clara", "Rafael"],
+  "president_last_names": ["Vargas", "Moreno", "Castell", "Rios", "Salazar"]
+}
