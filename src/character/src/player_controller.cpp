@@ -81,6 +81,15 @@ void PlayerController::reset(const ns::core::Vec3& spawn_pos, float initial_faci
     locomotion_state_ = LocomotionState::Idle;
 }
 
+void PlayerController::set_position(const ns::core::Vec3& pos)
+{
+    position_ = ns::core::Vec3{
+        clamp_float(pos.x, -config_.arena_half_extent, config_.arena_half_extent),
+        config_.floor_y,
+        clamp_float(pos.z, -config_.arena_half_extent, config_.arena_half_extent)
+    };
+}
+
 void PlayerController::update(float move_x,
                               float move_y,
                               bool run_enabled,

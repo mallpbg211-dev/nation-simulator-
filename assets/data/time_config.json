@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "real_seconds_per_game_hour": 60.0,
+  "real_seconds_per_game_hour": 0.08,
   "days_per_month": 30,
   "months_per_year": 12,
   "default_speed_id": "normal",

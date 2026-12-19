@@ -68,14 +68,20 @@ jobs:
           unzip -l "$APK_PATH" | grep "assets/" | tee apk_assets.txt
           grep -q "assets/test_models/humanoid_test.glb" apk_assets.txt
           grep -q "assets/test_models/humanoid_test.iqm" apk_assets.txt
+          grep -q "assets/models/president.glb" apk_assets.txt
+          grep -q "assets/models/npc.glb" apk_assets.txt
           grep -q "assets/data/time_config.json" apk_assets.txt
+          grep -q "assets/data/simulation_config.json" apk_assets.txt
           grep -q "assets/data/countries/index.json" apk_assets.txt
           grep -q "assets/data/countries/IDN/profile.json" apk_assets.txt
           grep -q "assets/data/countries/NUS/profile.json" apk_assets.txt
           grep -q "assets/data/countries/VAL/profile.json" apk_assets.txt
+          grep -q "assets/data/countries/IDN/cities/capital/city.json" apk_assets.txt
+          grep -q "assets/data/countries/NUS/cities/capital/city.json" apk_assets.txt
+          grep -q "assets/data/countries/VAL/cities/capital/city.json" apk_assets.txt
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nation-simulator-phase2-debug-apk
+          name: nation-simulator-playable-slice-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk

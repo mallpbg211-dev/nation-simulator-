@@ -1,6 +1,7 @@
 #include "ns/country/country_select_state.hpp"
 
 #include <algorithm>
+#include <cstring>
 
 namespace ns::country
 {
@@ -38,7 +39,7 @@ CountrySelectLayout CountrySelectLayout::for_screen(float screen_w,
     const float safe_bottom_y = top + usable_h;
 
     const float min_btn = 80.0f;
-    const float gap = std::max(14.0f, 20.0f * scale);
+    const float gap = std::max(12.0f, 16.0f * scale);
 
     // Top-right button on CountrySelect to reach Phase 2 debug/model bench directly.
     const float qdbg_w = std::max(min_btn, 180.0f * scale);
@@ -48,9 +49,9 @@ CountrySelectLayout CountrySelectLayout::for_screen(float screen_w,
     // Country cards row
     const std::size_t visible_cards = std::min<std::size_t>(country_count, 3U);
     layout.card_count = visible_cards;
-    const float cards_y = top + std::max(96.0f, 108.0f * scale);
-    const float bottom_row_h = std::max(min_btn, 88.0f * scale);
-    const float cards_h = std::max(160.0f, usable_h - (cards_y - top) - bottom_row_h - gap * 1.5f);
+    const float cards_y = top + std::max(94.0f, 102.0f * scale);
+    const float bottom_row_h = std::max(min_btn, 84.0f * scale);
+    const float cards_h = std::max(160.0f, usable_h - (cards_y - top) - bottom_row_h - gap * 1.4f);
 
     if (visible_cards > 0)
     {
@@ -67,24 +68,27 @@ CountrySelectLayout CountrySelectLayout::for_screen(float screen_w,
         }
     }
 
-    // Bottom action row on CountrySelect
+    // Bottom action row on CountrySelect: [Info box] [MUAT SIMPANAN] [ACAK NAMA] [MULAI MEMERINTAH]
     const float action_y = safe_bottom_y - bottom_row_h;
-    const float start_w = std::max(min_btn, 296.0f * scale);
-    const float reroll_w = std::max(min_btn, 220.0f * scale);
+    const float start_w = std::max(min_btn, 266.0f * scale);
+    const float reroll_w = std::max(min_btn, 184.0f * scale);
+    const float load_w = std::max(min_btn, 210.0f * scale);
     layout.start_button = UiRect{safe_right_x - start_w, action_y, start_w, bottom_row_h};
     layout.reroll_name_button =
         UiRect{layout.start_button.x - gap - reroll_w, action_y, reroll_w, bottom_row_h};
+    layout.load_button =
+        UiRect{layout.reroll_name_button.x - gap - load_w, action_y, load_w, bottom_row_h};
 
-    // Playing mode top-left bar (clear of right-side DEBUG/R-W/MODEL TEST cluster)
+    // Playing / Debug top-left bar: [JEDA/MENU] + data-driven speed buttons [Jeda, 1x, 2x, 3x]
     const float bar_h = std::max(min_btn, 80.0f * scale);
-    const float back_w = std::max(min_btn, 168.0f * scale);
-    layout.back_to_countries_button = UiRect{left, top, back_w, bar_h};
+    const float pause_w = std::max(min_btn, 114.0f * scale);
+    layout.pause_menu_button = UiRect{left, top, pause_w, bar_h};
 
     const std::size_t visible_speeds = std::min(speed_count, kMaxTimeSpeeds);
     layout.speed_button_count = visible_speeds;
-    const float spd_w = std::max(min_btn, 88.0f * scale);
-    const float spd_gap = std::max(8.0f, 12.0f * scale);
-    float cur_x = layout.back_to_countries_button.x + layout.back_to_countries_button.w + gap * 0.75f;
+    const float spd_w = std::max(min_btn, 80.0f * scale);
+    const float spd_gap = std::max(6.0f, 8.0f * scale);
+    float cur_x = layout.pause_menu_button.x + layout.pause_menu_button.w + spd_gap;
     for (std::size_t i = 0; i < visible_speeds; ++i)
     {
         layout.speed_buttons[i] = UiRect{cur_x, top, spd_w, bar_h};
@@ -122,6 +126,23 @@ void CountrySessionState::select_country(std::size_t index)
     format_npc_greeting(c, president_name, npc_greeting, sizeof(npc_greeting));
 }
 
+bool CountrySessionState::select_country_by_id(const char* country_id)
+{
+    if (country_id == nullptr)
+    {
+        return false;
+    }
+    for (std::size_t i = 0; i < catalog.country_count; ++i)
+    {
+        if (std::strcmp(catalog.countries[i].profile.id, country_id) == 0)
+        {
+            select_country(i);
+            return true;
+        }
+    }
+    return false;
+}
+
 void CountrySessionState::reroll_president_name()
 {
     ++name_seed;
@@ -139,6 +160,11 @@ void CountrySessionState::start_game()
     {
         screen_mode = GameScreenMode::Playing;
     }
+}
+
+void CountrySessionState::enter_debug_arena()
+{
+    screen_mode = GameScreenMode::DebugArena;
 }
 
 void CountrySessionState::return_to_select()
@@ -180,8 +206,12 @@ CountryUiAction CountrySessionState::handle_tap(float px,
     {
         if (layout.quick_debug_button.contains(px, py))
         {
-            screen_mode = GameScreenMode::Playing;
+            enter_debug_arena();
             return CountryUiAction::QuickDebug;
+        }
+        if (layout.load_button.contains(px, py))
+        {
+            return CountryUiAction::LoadGame;
         }
         for (std::size_t i = 0; i < layout.card_count && i < catalog.country_count; ++i)
         {
@@ -204,17 +234,25 @@ CountryUiAction CountrySessionState::handle_tap(float px,
         return CountryUiAction::None;
     }
 
-    if (layout.back_to_countries_button.contains(px, py))
+    if (layout.pause_menu_button.contains(px, py))
     {
-        return_to_select();
-        return CountryUiAction::ReturnToCountrySelect;
-    }
-    for (std::size_t i = 0; i < layout.speed_button_count; ++i)
-    {
-        if (layout.speed_buttons[i].contains(px, py))
+        if (screen_mode == GameScreenMode::DebugArena)
         {
-            select_speed(i);
-            return CountryUiAction::SelectSpeed;
+            return_to_select();
+            return CountryUiAction::ReturnToCountrySelect;
+        }
+        return CountryUiAction::OpenPauseMenu;
+    }
+
+    if (screen_mode == GameScreenMode::Playing)
+    {
+        for (std::size_t i = 0; i < layout.speed_button_count; ++i)
+        {
+            if (layout.speed_buttons[i].contains(px, py))
+            {
+                select_speed(i);
+                return CountryUiAction::SelectSpeed;
+            }
         }
     }
     return CountryUiAction::None;

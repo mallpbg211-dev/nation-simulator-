@@ -363,7 +363,7 @@ ValidationResult parse_and_validate_time_config(const char* json_bytes,
     out_config.schema = kSupportedSchemaVersion;
     if (!read_required_float(guard.root,
                              "real_seconds_per_game_hour",
-                             1.0f,
+                             0.01f,
                              3600.0f,
                              out_config.real_seconds_per_game_hour,
                              "time_config.json",

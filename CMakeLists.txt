@@ -113,6 +113,51 @@ target_link_libraries(ns_country
 )
 
 # ---------------------------------------------------------------------------
+# city world & landmark layout (raylib-free, host-testable)
+# ---------------------------------------------------------------------------
+add_library(ns_world STATIC
+    src/world/src/city_loader.cpp
+    src/world/src/city_world.cpp
+)
+target_include_directories(ns_world PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/world/include
+)
+target_link_libraries(ns_world
+    PUBLIC ns_country ns_core
+    PRIVATE cjson ns_compile_options
+)
+
+# ---------------------------------------------------------------------------
+# deterministic simulation & government decisions (raylib-free, host-testable)
+# ---------------------------------------------------------------------------
+add_library(ns_sim STATIC
+    src/sim/src/sim_config_loader.cpp
+    src/sim/src/game_simulation.cpp
+)
+target_include_directories(ns_sim PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/sim/include
+)
+target_link_libraries(ns_sim
+    PUBLIC ns_country ns_core
+    PRIVATE cjson ns_compile_options
+)
+
+# ---------------------------------------------------------------------------
+# crash-safe versioned save & CRC backup fallback (raylib-free, host-testable)
+# ---------------------------------------------------------------------------
+add_library(ns_save STATIC
+    src/save/src/save_serializer.cpp
+    src/save/src/save_file_io.cpp
+)
+target_include_directories(ns_save PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/save/include
+)
+target_link_libraries(ns_save
+    PUBLIC ns_sim ns_core
+    PRIVATE ns_compile_options
+)
+
+# ---------------------------------------------------------------------------
 # Native application (raylib + platform + input + graphics + composition root)
 # ---------------------------------------------------------------------------
 if(NS_BUILD_APP)
@@ -136,13 +181,14 @@ if(NS_BUILD_APP)
     FetchContent_MakeAvailable(raylib)
 
     add_library(ns_platform STATIC
+        src/platform/src/save_storage.cpp
         src/platform/src/storage_test.cpp
     )
     target_include_directories(ns_platform PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/include
     )
     target_link_libraries(ns_platform
-        PUBLIC ns_core
+        PUBLIC ns_core ns_save
         PRIVATE raylib ns_compile_options
     )
 
@@ -158,13 +204,15 @@ if(NS_BUILD_APP)
     )
 
     add_library(ns_graphics STATIC
+        src/graphics/src/city_mesh_builder.cpp
+        src/graphics/src/game_modals.cpp
         src/graphics/src/minimal_scene.cpp
     )
     target_include_directories(ns_graphics PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/include
     )
     target_link_libraries(ns_graphics
-        PUBLIC ns_core ns_platform ns_input ns_camera ns_character ns_country
+        PUBLIC ns_core ns_platform ns_input ns_camera ns_character ns_country ns_world ns_sim ns_save
         PRIVATE raylib ns_compile_options
     )
 
@@ -180,6 +228,9 @@ if(NS_BUILD_APP)
             ns_camera
             ns_character
             ns_country
+            ns_world
+            ns_sim
+            ns_save
             ns_core
             cjson
             raylib
@@ -203,6 +254,9 @@ if(NS_BUILD_APP)
             ns_camera
             ns_character
             ns_country
+            ns_world
+            ns_sim
+            ns_save
             ns_core
             cjson
             raylib
@@ -243,4 +297,18 @@ if(NS_BUILD_HOST_TESTS)
     )
     target_link_libraries(test_country_loader PRIVATE ns_country ns_core ns_compile_options)
     add_test(NAME country_loader COMMAND test_country_loader)
+
+    add_executable(test_city_and_sim tests/test_city_and_sim.cpp)
+    target_compile_definitions(test_city_and_sim PRIVATE
+        NS_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/data"
+    )
+    target_link_libraries(test_city_and_sim PRIVATE ns_world ns_sim ns_country ns_core ns_compile_options)
+    add_test(NAME city_and_sim COMMAND test_city_and_sim)
+
+    add_executable(test_save_system tests/test_save_system.cpp)
+    target_compile_definitions(test_save_system PRIVATE
+        NS_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/data"
+    )
+    target_link_libraries(test_save_system PRIVATE ns_save ns_sim ns_country ns_core ns_compile_options)
+    add_test(NAME save_system COMMAND test_save_system)
 endif()

@@ -34,14 +34,14 @@
 | P-09 | Single-player, offline | Post-release |
 | P-10 | Runtime JSON parser: `cJSON v1.7.18` (MIT License) | Playable slice / Phase 3 |
 | P-11 | Playable data root: `assets/data/countries/` + `assets/data/time_config.json` | Phase 3 |
-| P-12 | Data-driven time speeds: `Jeda (0x)`, `1x`, `2x`, `3x` in `assets/data/time_config.json` | Playable slice / Phase 4 |
+| P-12 | Data-driven time speeds: `Jeda (0x)`, `1x`, `2x`, `3x` in `assets/data/time_config.json` (`0.08 s/game_hour`) | Playable slice / Phase 4 |
 
 ## Open Questions / Unresolved Assumptions (Resolved & Remaining)
 
 | ID | Question | Status / Outcome |
 |---|---|---|
 | U-01 | Toolchain versions for ARMv7 | Resolved: AGP 8.6.1, Gradle 8.7, NDK 26.1.10909125, CMake 3.22.1, raylib 5.5 |
-| U-07 | Model skinning cost in raylib ES2 | Interim Redmi 9A result: GLB 20 animated instances ~52 FPS; heavy mesh stress test & IQM pending |
+| U-07 | Model skinning & IQM black color in raylib ES2 | GLB 20 instances ~52 FPS on Redmi 9A; IQM black root cause found (`LoadIQM` clears `MATERIAL_MAP_DIFFUSE.texture.id=0` on empty material + missing `IQM_COLOR`) and fixed via `IQM_COLOR` + diffuse fallback texture [Unverified visual on Redmi 9A] |
 | U-17 | JSON parser choice | Resolved: `cJSON v1.7.18` (`third_party/cjson`, MIT License, pure C89, `-fno-exceptions` safe) |
 
 ## Decision Log
@@ -53,6 +53,9 @@
 | 2026-12-19 | Kecepatan waktu (`Jeda / 0x`, `1x`, `2x`, `3x`) didefinisikan dari data `assets/data/time_config.json` | Menghindari konstanta kecepatan hardcoded di engine dan memudahkan tuning untuk irisan yang bisa dimainkan | Hardcode `1x/3x/10x` di kode | UI top bar dan simulasi membaca daftar kecepatan dari data |
 | 2026-12-19 | Gunakan `GLB` sementara untuk Langkah 2 (kota & presiden + ≤10 NPC), sambil menunggu uji model berat & IQM | Uji sementara di Redmi 9A menunjukkan GLB berhasil dimuat dan 20 instance beranimasi berjalan ~52 FPS | Menunggu tes IQM sebelum mulai Langkah 1 | Langkah 1 tetap bebas model 3D; Langkah 2 memakai GLB setelah tes model berat |
 | 2026-12-19 | Urutan irisan yang bisa dimainkan: Langkah 1 (Data & Pilih Negara) → Langkah 2 (Kota jadi + Presiden + ≤10 NPC) → Langkah 3 (Waktu + HUD) → Langkah 4 (Landmark + Layar Keputusan) → Langkah 5 (End-to-End & QA) | Memastikan kota + anggaran draw call/triangle/CPU skinning diukur di perangkat sebelum sistem waktu/keputusan penuh | Waktu & HUD sebelum kota | Ketergantungan modul `country → world → npc → government → ui` tetap searah |
+| 2026-12-19 | Set `real_seconds_per_game_hour = 0.08` dan eksternalitas semua koefisien ekonomi/UU ke `simulation_config.json` | Membuat 1 bulan permainan selesai ~19 detik pada kecepatan `3x` sehingga dampak keputusan bulanan dapat langsung diuji di HUD | Nilai awal 60 detik/jam (1 bulan terlalu lama untuk irisan yang bisa dimainkan) | `country_loader.cpp` mengizinkan rentang `[0.01..3600.0]`; semua angka ditandai fiktif |
+| 2026-12-19 | Gabungkan geometri kota statis menjadi 2 model mesh (tanah/jalan/trotoar & blok bangunan) serta pakai `president.glb` + `npc.glb` | Menjaga total draw call jauh di bawah batas 150 dan triangle < 100k di PowerVR GE8320, sekaligus memastikan warna karakter & NPC tampil cerah (bukan hitam) | Draw cube per bangunan (~60+ draw call) atau memakai IQM sebelum diverifikasi ulang | Anggaran frame tetap ~30-45 draw call & ~3,5k-5k triangle di scene kota |
+| 2026-12-19 | Gunakan format simpanan biner `NSIM` v1 dengan CRC32 header+payload dan penulisan atomik `.tmp` → `fsync` → `.bak` → rename | Melindungi data simpanan dari korupsi saat aplikasi ditutup paksa atau kehabisan baterai sesuai `SAVE_AND_DATA_SYSTEM.md` | JSON polos tanpa checksum / tulis langsung menimpa file utama | `ns_save` bebas raylib, diuji di host dengan simulasi korupsi `.sav` & fallback `.bak` |
 
 ## Rule
 Contradictions between documents are bugs: resolve by updating the document that is wrong and recording the decision here.

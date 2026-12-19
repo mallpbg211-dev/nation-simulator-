@@ -11,7 +11,8 @@ namespace ns::country
 enum class GameScreenMode : std::uint8_t
 {
     CountrySelect = 0,
-    Playing = 1
+    Playing = 1,
+    DebugArena = 2
 };
 
 struct UiRect
@@ -32,12 +33,13 @@ struct CountrySelectLayout
     // CountrySelect screen rects
     std::size_t card_count = 0;
     UiRect country_cards[kMaxCountries]{};
+    UiRect load_button{};
     UiRect reroll_name_button{};
     UiRect start_button{};
     UiRect quick_debug_button{};
 
-    // Playing top-bar rects (data-driven speed buttons + return to country select)
-    UiRect back_to_countries_button{};
+    // Playing top-bar rects (pause menu button + data-driven speed buttons + debug toggle)
+    UiRect pause_menu_button{};
     std::size_t speed_button_count = 0;
     UiRect speed_buttons[kMaxTimeSpeeds]{};
 
@@ -59,7 +61,9 @@ enum class CountryUiAction : std::uint8_t
     StartGame = 3,
     QuickDebug = 4,
     ReturnToCountrySelect = 5,
-    SelectSpeed = 6
+    SelectSpeed = 6,
+    LoadGame = 7,
+    OpenPauseMenu = 8
 };
 
 struct CountrySessionState
@@ -77,8 +81,10 @@ struct CountrySessionState
 
     void initialize_from_catalog();
     void select_country(std::size_t index);
+    bool select_country_by_id(const char* country_id);
     void reroll_president_name();
     void start_game();
+    void enter_debug_arena();
     void return_to_select();
     void select_speed(std::size_t speed_idx);
 

@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Generate matching minimal humanoid skeletal test models (.glb and .iqm)
-with 'idle' and 'walk' animations for raylib 5.5 Android (GLES 2.0) benchmarking.
+"""Generate humanoid skeletal models (.glb and .iqm) with 'idle' and 'walk' animations
+for NATION SIMULATOR (raylib 5.5, Android OpenGL ES 2.0).
+
+Includes:
+- assets/test_models/humanoid_test.glb
+- assets/test_models/humanoid_test.iqm (fixed: includes IQM_COLOR vertex array + named material)
+- assets/models/president.glb (dark suit, white shirt, red tie, skin, hair)
+- assets/models/npc.glb (bright light-toned outfit ready for bright per-NPC tinting)
 
 No external Python packages required (standard library only).
-License of generated assets: CC0-1.0 (original procedural test geometry).
+License of generated assets: CC0-1.0 (original procedural geometry).
 """
 
 import json
@@ -15,6 +21,7 @@ from typing import Dict, List, Tuple
 
 # ---------------------------------------------------------------------------
 # 12-bone humanoid skeleton: (name, parent_index, local_translation)
+# Forward direction of character mesh is -Z (matches yaw=0 -> -Z in PlayerController).
 # ---------------------------------------------------------------------------
 BONES: List[Tuple[str, int, Tuple[float, float, float]]] = [
     ("hips", -1, (0.0, 0.95, 0.0)),
@@ -31,22 +38,65 @@ BONES: List[Tuple[str, int, Tuple[float, float, float]]] = [
     ("shin_r", 10, (0.0, -0.44, 0.0)),
 ]
 
-# Limb boxes in world bind-pose space:
-# (bone_index, min_local_from_joint, max_local_from_joint)
-LIMB_BOXES: List[Tuple[int, Tuple[float, float, float], Tuple[float, float, float]]] = [
-    (0, (-0.15, -0.08, -0.10), (0.15, 0.12, 0.10)),     # hips / pelvis
-    (1, (-0.14, -0.02, -0.09), (0.14, 0.22, 0.09)),     # spine
-    (2, (-0.18, -0.02, -0.11), (0.18, 0.24, 0.11)),     # chest
-    (3, (-0.11, 0.00, -0.11), (0.11, 0.24, 0.11)),      # head
-    (4, (-0.06, -0.25, -0.06), (0.06, 0.03, 0.06)),     # upper_arm_l
-    (5, (-0.05, -0.26, -0.05), (0.05, 0.02, 0.05)),     # forearm_l
-    (6, (-0.06, -0.25, -0.06), (0.06, 0.03, 0.06)),     # upper_arm_r
-    (7, (-0.05, -0.26, -0.05), (0.05, 0.02, 0.05)),     # forearm_r
-    (8, (-0.07, -0.42, -0.07), (0.07, 0.02, 0.07)),     # thigh_l
-    (9, (-0.06, -0.45, -0.07), (0.06, 0.02, 0.08)),     # shin_l + foot
-    (10, (-0.07, -0.42, -0.07), (0.07, 0.02, 0.07)),    # thigh_r
-    (11, (-0.06, -0.45, -0.07), (0.06, 0.02, 0.08)),    # shin_r + foot
+# Base limb boxes: (bone_index, min_local, max_local, part_tag)
+BoxSpec = Tuple[int, Tuple[float, float, float], Tuple[float, float, float], str]
+
+BASE_LIMB_BOXES: List[BoxSpec] = [
+    (0, (-0.15, -0.08, -0.10), (0.15, 0.12, 0.10), "trousers"),   # hips / pelvis
+    (1, (-0.14, -0.02, -0.09), (0.14, 0.22, 0.09), "jacket"),     # spine
+    (2, (-0.18, -0.02, -0.11), (0.18, 0.24, 0.11), "jacket"),     # chest
+    (3, (-0.11, 0.00, -0.11), (0.11, 0.22, 0.11), "skin"),        # head
+    (4, (-0.06, -0.25, -0.06), (0.06, 0.03, 0.06), "jacket"),     # upper_arm_l
+    (5, (-0.05, -0.20, -0.05), (0.05, 0.02, 0.05), "jacket"),     # forearm_l
+    (6, (-0.06, -0.25, -0.06), (0.06, 0.03, 0.06), "jacket"),     # upper_arm_r
+    (7, (-0.05, -0.20, -0.05), (0.05, 0.02, 0.05), "jacket"),     # forearm_r
+    (8, (-0.07, -0.42, -0.07), (0.07, 0.02, 0.07), "trousers"),   # thigh_l
+    (9, (-0.06, -0.40, -0.07), (0.06, 0.02, 0.07), "trousers"),   # shin_l
+    (10, (-0.07, -0.42, -0.07), (0.07, 0.02, 0.07), "trousers"),  # thigh_r
+    (11, (-0.06, -0.40, -0.07), (0.06, 0.02, 0.07), "trousers"),  # shin_r
 ]
+
+# Extra detail boxes for readable silhouette (hair, hands, shoes, shirt V, tie)
+DETAIL_BOXES: List[BoxSpec] = [
+    (3, (-0.115, 0.18, -0.115), (0.115, 0.25, 0.115), "hair"),    # hair top
+    (3, (-0.115, 0.07, 0.06), (0.115, 0.21, 0.118), "hair"),      # hair back (+Z)
+    (5, (-0.045, -0.27, -0.045), (0.045, -0.20, 0.045), "skin"),  # left hand
+    (7, (-0.045, -0.27, -0.045), (0.045, -0.20, 0.045), "skin"),  # right hand
+    (9, (-0.065, -0.46, -0.11), (0.065, -0.40, 0.07), "shoes"),   # left shoe (-Z forward)
+    (11, (-0.065, -0.46, -0.11), (0.065, -0.40, 0.07), "shoes"),  # right shoe (-Z forward)
+    (2, (-0.065, 0.04, -0.118), (0.065, 0.23, -0.105), "shirt"),  # white shirt bib (-Z)
+    (2, (-0.022, 0.01, -0.124), (0.022, 0.21, -0.113), "tie"),    # tie (-Z)
+    (1, (-0.022, 0.12, -0.102), (0.022, 0.22, -0.090), "tie"),    # lower tie tip (-Z)
+]
+
+
+def part_color(style: str, part: str) -> Tuple[int, int, int, int]:
+    if style == "test":
+        return (225, 234, 246, 255)
+    if style == "president":
+        palette = {
+            "jacket": (34, 46, 70, 255),     # dark navy formal suit (jas gelap)
+            "trousers": (40, 50, 72, 255),   # dark navy trousers
+            "shirt": (244, 246, 250, 255),   # crisp white dress shirt
+            "tie": (204, 38, 44, 255),       # bright diplomatic red tie (dasi)
+            "skin": (232, 188, 152, 255),    # warm natural skin
+            "hair": (52, 38, 30, 255),       # dark brown hair
+            "shoes": (48, 46, 52, 255),      # formal leather shoes
+        }
+        return palette[part]
+    if style == "npc":
+        # Kept bright so multiplying by per-NPC DrawModel tint produces vivid, non-black outfits
+        palette = {
+            "jacket": (246, 248, 252, 255),
+            "trousers": (196, 198, 206, 255),
+            "shirt": (252, 252, 255, 255),
+            "tie": (180, 204, 232, 255),
+            "skin": (240, 204, 174, 255),
+            "hair": (118, 92, 72, 255),
+            "shoes": (132, 128, 124, 255),
+        }
+        return palette[part]
+    raise ValueError(f"Unknown style: {style}")
 
 
 def quat_from_euler_xyz(rx: float, ry: float, rz: float) -> Tuple[float, float, float, float]:
@@ -66,7 +116,7 @@ def quat_from_euler_xyz(rx: float, ry: float, rz: float) -> Tuple[float, float, 
 
 def compute_world_joint_positions() -> List[Tuple[float, float, float]]:
     world: List[Tuple[float, float, float]] = []
-    for idx, (_name, parent, local_t) in enumerate(BONES):
+    for _idx, (_name, parent, local_t) in enumerate(BONES):
         if parent < 0:
             world.append(local_t)
         else:
@@ -75,33 +125,37 @@ def compute_world_joint_positions() -> List[Tuple[float, float, float]]:
     return world
 
 
-def build_humanoid_mesh():
-    """Build triangulated humanoid mesh with CCW outward triangles."""
+def build_humanoid_mesh(style: str = "test"):
+    """Build triangulated humanoid mesh with CCW outward triangles and RGBA vertex colors."""
     world_joints = compute_world_joint_positions()
     positions: List[Tuple[float, float, float]] = []
     normals: List[Tuple[float, float, float]] = []
     texcoords: List[Tuple[float, float]] = []
+    colors: List[Tuple[int, int, int, int]] = []
     joints: List[Tuple[int, int, int, int]] = []
     weights: List[Tuple[float, float, float, float]] = []
     indices: List[int] = []
 
-    # 6 faces of a box, each with 4 vertices in CCW outward order:
-    # (normal, 4 corner signs (sx, sy, sz) where 0=min, 1=max)
     faces = [
-        ((0.0, 0.0, 1.0), [(0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)]),      # +Z front
-        ((0.0, 0.0, -1.0), [(1, 0, 0), (0, 0, 0), (0, 1, 0), (1, 1, 0)]),     # -Z back
-        ((1.0, 0.0, 0.0), [(1, 0, 1), (1, 0, 0), (1, 1, 0), (1, 1, 1)]),      # +X right
-        ((-1.0, 0.0, 0.0), [(0, 0, 0), (0, 0, 1), (0, 1, 1), (0, 1, 0)]),     # -X left
-        ((0.0, 1.0, 0.0), [(0, 1, 1), (1, 1, 1), (1, 1, 0), (0, 1, 0)]),      # +Y top
-        ((0.0, -1.0, 0.0), [(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)]),     # -Y bottom
+        ((0.0, 0.0, 1.0), [(0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)]),      # +Z
+        ((0.0, 0.0, -1.0), [(1, 0, 0), (0, 0, 0), (0, 1, 0), (1, 1, 0)]),     # -Z (front)
+        ((1.0, 0.0, 0.0), [(1, 0, 1), (1, 0, 0), (1, 1, 0), (1, 1, 1)]),      # +X
+        ((-1.0, 0.0, 0.0), [(0, 0, 0), (0, 0, 1), (0, 1, 1), (0, 1, 0)]),     # -X
+        ((0.0, 1.0, 0.0), [(0, 1, 1), (1, 1, 1), (1, 1, 0), (0, 1, 0)]),      # +Y
+        ((0.0, -1.0, 0.0), [(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)]),     # -Y
     ]
     uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
 
-    for bone_idx, bmin, bmax in LIMB_BOXES:
+    boxes = list(BASE_LIMB_BOXES)
+    if style != "test":
+        boxes.extend(DETAIL_BOXES)
+
+    for bone_idx, bmin, bmax, part in boxes:
         jx, jy, jz = world_joints[bone_idx]
         xs = (jx + bmin[0], jx + bmax[0])
         ys = (jy + bmin[1], jy + bmax[1])
         zs = (jz + bmin[2], jz + bmax[2])
+        rgba = part_color(style, part)
 
         for nrm, corners in faces:
             base = len(positions)
@@ -109,11 +163,12 @@ def build_humanoid_mesh():
                 positions.append((xs[cx], ys[cy], zs[cz]))
                 normals.append(nrm)
                 texcoords.append(uvs[corner_i])
+                colors.append(rgba)
                 joints.append((bone_idx, 0, 0, 0))
                 weights.append((1.0, 0.0, 0.0, 0.0))
             indices.extend([base + 0, base + 1, base + 2, base + 0, base + 2, base + 3])
 
-    return positions, normals, texcoords, joints, weights, indices
+    return positions, normals, texcoords, colors, joints, weights, indices
 
 
 def sample_animation_pose(anim_name: str, phase: float) -> Tuple[
@@ -156,8 +211,8 @@ def sample_animation_pose(anim_name: str, phase: float) -> Tuple[
     return translations, rotations
 
 
-def write_glb(out_path: str) -> None:
-    positions, normals, texcoords, joints, weights, indices = build_humanoid_mesh()
+def write_glb(out_path: str, style: str = "test") -> None:
+    positions, normals, texcoords, colors, joints, weights, indices = build_humanoid_mesh(style)
     world_joints = compute_world_joint_positions()
 
     bin_buf = bytearray()
@@ -180,6 +235,7 @@ def write_glb(out_path: str) -> None:
         target: int = 0,
         min_vals: List[float] = None,
         max_vals: List[float] = None,
+        normalized: bool = False,
     ) -> int:
         byte_offset, byte_length = append_bytes(data)
         bv: Dict = {"buffer": 0, "byteOffset": byte_offset, "byteLength": byte_length}
@@ -194,6 +250,8 @@ def write_glb(out_path: str) -> None:
             "count": count,
             "type": acc_type,
         }
+        if normalized:
+            acc["normalized"] = True
         if min_vals is not None:
             acc["min"] = min_vals
         if max_vals is not None:
@@ -213,6 +271,9 @@ def write_glb(out_path: str) -> None:
     uv_bytes = b"".join(struct.pack("<2f", *uv) for uv in texcoords)
     acc_uv = add_accessor(uv_bytes, len(texcoords), 5126, "VEC2", 34962)
 
+    col_bytes = b"".join(struct.pack("<4B", *c) for c in colors)
+    acc_col = add_accessor(col_bytes, len(colors), 5121, "VEC4", 34962, normalized=True)
+
     jnt_bytes = b"".join(struct.pack("<4B", *j) for j in joints)
     acc_jnt = add_accessor(jnt_bytes, len(joints), 5121, "VEC4", 34962)
 
@@ -222,7 +283,6 @@ def write_glb(out_path: str) -> None:
     idx_bytes = b"".join(struct.pack("<H", idx) for idx in indices)
     acc_idx = add_accessor(idx_bytes, len(indices), 5123, "SCALAR", 34963)
 
-    # Inverse bind matrices (column-major 4x4)
     ibm_chunks = []
     for wx, wy, wz in world_joints:
         col_major = [
@@ -234,7 +294,6 @@ def write_glb(out_path: str) -> None:
         ibm_chunks.append(struct.pack("<16f", *col_major))
     acc_ibm = add_accessor(b"".join(ibm_chunks), len(BONES), 5126, "MAT4")
 
-    # Nodes: 0..11 = joints, 12 = mesh node
     children_map: Dict[int, List[int]] = {i: [] for i in range(len(BONES))}
     for idx, (_name, parent, _t) in enumerate(BONES):
         if parent >= 0:
@@ -253,9 +312,8 @@ def write_glb(out_path: str) -> None:
         nodes.append(node)
 
     mesh_node_idx = len(nodes)
-    nodes.append({"name": "humanoid_mesh", "mesh": 0, "skin": 0})
+    nodes.append({"name": f"humanoid_{style}_mesh", "mesh": 0, "skin": 0})
 
-    # Animations: idle & walk (25 keyframes over 1.0s each)
     gltf_anims: List[Dict] = []
     num_keys = 25
     duration = 1.0
@@ -276,14 +334,12 @@ def write_glb(out_path: str) -> None:
         samplers: List[Dict] = []
         channels: List[Dict] = []
 
-        # Root translation channel (hips)
         hips_t_bytes = b"".join(struct.pack("<3f", *v) for v in bone_trans[0])
         acc_hips_t = add_accessor(hips_t_bytes, num_keys, 5126, "VEC3")
         s_t_idx = len(samplers)
         samplers.append({"input": acc_time, "interpolation": "LINEAR", "output": acc_hips_t})
         channels.append({"sampler": s_t_idx, "target": {"node": 0, "path": "translation"}})
 
-        # Rotation channels for all 12 joints
         for b in range(len(BONES)):
             rot_bytes = b"".join(struct.pack("<4f", *q) for q in bone_rots[b])
             acc_rot = add_accessor(rot_bytes, num_keys, 5126, "VEC4")
@@ -296,6 +352,8 @@ def write_glb(out_path: str) -> None:
     while len(bin_buf) % 4 != 0:
         bin_buf.append(0)
 
+    base_factor = [1.0, 1.0, 1.0, 1.0] if style != "test" else [0.85, 0.90, 0.96, 1.0]
+
     gltf_doc = {
         "asset": {"version": "2.0", "generator": "nation_simulator_generate_test_models.py"},
         "scene": 0,
@@ -303,13 +361,14 @@ def write_glb(out_path: str) -> None:
         "nodes": nodes,
         "meshes": [
             {
-                "name": "humanoid_test",
+                "name": f"humanoid_{style}",
                 "primitives": [
                     {
                         "attributes": {
                             "POSITION": acc_pos,
                             "NORMAL": acc_nrm,
                             "TEXCOORD_0": acc_uv,
+                            "COLOR_0": acc_col,
                             "JOINTS_0": acc_jnt,
                             "WEIGHTS_0": acc_wgt,
                         },
@@ -322,11 +381,11 @@ def write_glb(out_path: str) -> None:
         ],
         "materials": [
             {
-                "name": "test_mat",
+                "name": f"{style}_mat",
                 "pbrMetallicRoughness": {
-                    "baseColorFactor": [0.75, 0.80, 0.88, 1.0],
-                    "metallicFactor": 0.1,
-                    "roughnessFactor": 0.7,
+                    "baseColorFactor": base_factor,
+                    "metallicFactor": 0.05,
+                    "roughnessFactor": 0.75,
                 },
             }
         ],
@@ -360,12 +419,11 @@ def write_glb(out_path: str) -> None:
 
 
 def write_iqm(out_path: str) -> None:
-    positions, normals, texcoords, joints, weights, indices = build_humanoid_mesh()
+    positions, normals, texcoords, colors, joints, weights, indices = build_humanoid_mesh("test")
     num_verts = len(positions)
     num_tris = len(indices) // 3
     num_bones = len(BONES)
 
-    # String table: index 0 is empty string ""
     text_buf = bytearray(b"\x00")
     str_offsets: Dict[str, int] = {"": 0}
 
@@ -378,7 +436,7 @@ def write_iqm(out_path: str) -> None:
         return off
 
     mesh_name_off = add_str("humanoid_test")
-    mat_name_off = 0  # empty material name
+    mat_name_off = add_str("default_white")
     bone_name_offs = [add_str(b[0]) for b in BONES]
     anim_names = [("idle", 30, 30.0), ("walk", 30, 30.0)]
     anim_name_offs = [add_str(a[0]) for a in anim_names]
@@ -386,10 +444,10 @@ def write_iqm(out_path: str) -> None:
     while len(text_buf) % 4 != 0:
         text_buf.append(0)
 
-    # Meshes (1 mesh)
     meshes_bytes = struct.pack("<6I", mesh_name_off, mat_name_off, 0, num_verts, 0, num_tris)
 
-    # Vertex arrays (5 streams)
+    # Vertex arrays (6 streams: POS, UV, NORMAL, BLENDINDEXES, BLENDWEIGHTS, COLOR)
+    # Including IQM_COLOR prevents unbound vertexColor=0 black fallback on ES2 without VAO.
     pos_data = b"".join(struct.pack("<3f", *p) for p in positions)
     uv_data = b"".join(struct.pack("<2f", *uv) for uv in texcoords)
     nrm_data = b"".join(struct.pack("<3f", *n) for n in normals)
@@ -397,15 +455,14 @@ def write_iqm(out_path: str) -> None:
     bw_data = b"".join(
         struct.pack("<4B", *(int(round(x * 255.0)) for x in w)) for w in weights
     )
+    col_data = b"".join(struct.pack("<4B", *c) for c in colors)
 
-    # Reverse triangle order (v2, v1, v0) so raylib's LoadIQM reversal restores CCW outward order.
     tri_chunks = []
     for t in range(num_tris):
         v0, v1, v2 = indices[t * 3], indices[t * 3 + 1], indices[t * 3 + 2]
         tri_chunks.append(struct.pack("<3I", v2, v1, v0))
     tris_bytes = b"".join(tri_chunks)
 
-    # Joints (12)
     joints_bytes = b"".join(
         struct.pack(
             "<Ii10f",
@@ -425,7 +482,6 @@ def write_iqm(out_path: str) -> None:
         for i in range(num_bones)
     )
 
-    # Sample all animation frames first so we can quantize channels into uint16 cleanly.
     anim_frames: List[
         Tuple[List[Tuple[float, float, float]], List[Tuple[float, float, float, float]]]
     ] = []
@@ -440,8 +496,6 @@ def write_iqm(out_path: str) -> None:
     anims_bytes = b"".join(anim_structs)
     total_frames = len(anim_frames)
 
-    # Use mask 0x7F (tx, ty, tz, qx, qy, qz, qw) = 7 channels per bone.
-    # Scale sx, sy, sz stay constant at 1.0 via channeloffset[7..9] = 1.0.
     poses_chunks = []
     per_bone_min_max: List[Tuple[List[float], List[float]]] = []
     for b in range(num_bones):
@@ -485,7 +539,6 @@ def write_iqm(out_path: str) -> None:
     frames_bytes = struct.pack(f"<{len(frame_words)}H", *frame_words)
     num_framechannels = num_bones * 7
 
-    # Assemble sections after 124-byte header
     header_size = 124
     cursor = header_size
 
@@ -498,7 +551,8 @@ def write_iqm(out_path: str) -> None:
     ofs_text = place(bytes(text_buf))
     ofs_meshes = place(meshes_bytes)
 
-    va_placeholder_size = 5 * 20
+    num_va = 6
+    va_placeholder_size = num_va * 20
     ofs_va = cursor
     cursor += va_placeholder_size
 
@@ -507,15 +561,18 @@ def write_iqm(out_path: str) -> None:
     ofs_nrm = place(nrm_data)
     ofs_bi = place(bi_data)
     ofs_bw = place(bw_data)
+    ofs_col = place(col_data)
 
-    # IQMVertexArray: (type, flags, format, size, offset) -> 5 * uint32 = 20 bytes each
-    # IQM formats: 7 = FLOAT, 1 = UBYTE
+    # IQMVertexArray: (type, flags, format, size, offset)
+    # Types: 0=POS, 1=TEXCOORD, 2=NORMAL, 4=BLENDINDEXES, 5=BLENDWEIGHTS, 6=COLOR
+    # Formats: 7=FLOAT, 1=UBYTE
     va_bytes = b"".join([
-        struct.pack("<5I", 0, 0, 7, 3, ofs_pos),  # IQM_POSITION
-        struct.pack("<5I", 1, 0, 7, 2, ofs_uv),   # IQM_TEXCOORD
-        struct.pack("<5I", 2, 0, 7, 3, ofs_nrm),  # IQM_NORMAL
-        struct.pack("<5I", 4, 0, 1, 4, ofs_bi),   # IQM_BLENDINDEXES
-        struct.pack("<5I", 5, 0, 1, 4, ofs_bw),   # IQM_BLENDWEIGHTS
+        struct.pack("<5I", 0, 0, 7, 3, ofs_pos),
+        struct.pack("<5I", 1, 0, 7, 2, ofs_uv),
+        struct.pack("<5I", 2, 0, 7, 3, ofs_nrm),
+        struct.pack("<5I", 4, 0, 1, 4, ofs_bi),
+        struct.pack("<5I", 5, 0, 1, 4, ofs_bw),
+        struct.pack("<5I", 6, 0, 1, 4, ofs_col),
     ])
     assert len(va_bytes) == va_placeholder_size
 
@@ -536,7 +593,7 @@ def write_iqm(out_path: str) -> None:
         ofs_text,           # ofs_text
         1,                  # num_meshes
         ofs_meshes,         # ofs_meshes
-        5,                  # num_vertexarrays
+        num_va,             # num_vertexarrays
         num_verts,          # num_vertexes
         ofs_va,             # ofs_vertexarrays
         num_tris,           # num_triangles
@@ -569,6 +626,7 @@ def write_iqm(out_path: str) -> None:
         f.write(nrm_data)
         f.write(bi_data)
         f.write(bw_data)
+        f.write(col_data)
         f.write(tris_bytes)
         f.write(joints_bytes)
         f.write(poses_bytes)
@@ -576,8 +634,8 @@ def write_iqm(out_path: str) -> None:
         f.write(frames_bytes)
 
 
-def validate_generated(glb_path: str, iqm_path: str) -> None:
-    with open(glb_path, "rb") as f:
+def validate_glb(path: str) -> None:
+    with open(path, "rb") as f:
         glb = f.read()
     magic, ver, length = struct.unpack_from("<3I", glb, 0)
     assert magic == 0x46546C67 and ver == 2 and length == len(glb)
@@ -586,34 +644,50 @@ def validate_generated(glb_path: str, iqm_path: str) -> None:
     doc = json.loads(glb[20 : 20 + jlen].decode("utf-8"))
     assert len(doc["skins"][0]["joints"]) == len(BONES)
     assert [a["name"] for a in doc["animations"]] == ["idle", "walk"]
+    attrs = doc["meshes"][0]["primitives"][0]["attributes"]
+    assert "COLOR_0" in attrs
 
-    with open(iqm_path, "rb") as f:
+
+def validate_iqm(path: str) -> None:
+    with open(path, "rb") as f:
         iqm = f.read()
     hdr = struct.unpack_from("<16s27I", iqm, 0)
     assert hdr[0] == b"INTERQUAKEMODEL\x00" and hdr[1] == 2 and hdr[2] == len(iqm)
-    assert hdr[6] == 1 and hdr[8] == 5  # 1 mesh, 5 vertex arrays
+    assert hdr[6] == 1 and hdr[8] == 6  # 1 mesh, 6 vertex arrays (incl. IQM_COLOR)
     assert hdr[14] == len(BONES) and hdr[16] == len(BONES) and hdr[18] == 2
-    # Check vertex array offsets point strictly inside file
     ofs_va = hdr[10]
+    va_types = []
     for va_i in range(hdr[8]):
         va_entry = struct.unpack_from("<5I", iqm, ofs_va + va_i * 20)
         assert 124 <= va_entry[4] < len(iqm)
+        va_types.append(va_entry[0])
+    assert 6 in va_types  # IQM_COLOR present
 
 
 def main() -> None:
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out_dir = os.path.join(repo_root, "assets", "test_models")
-    os.makedirs(out_dir, exist_ok=True)
+    test_dir = os.path.join(repo_root, "assets", "test_models")
+    models_dir = os.path.join(repo_root, "assets", "models")
+    os.makedirs(test_dir, exist_ok=True)
+    os.makedirs(models_dir, exist_ok=True)
 
-    glb_path = os.path.join(out_dir, "humanoid_test.glb")
-    iqm_path = os.path.join(out_dir, "humanoid_test.iqm")
+    glb_test = os.path.join(test_dir, "humanoid_test.glb")
+    iqm_test = os.path.join(test_dir, "humanoid_test.iqm")
+    pres_glb = os.path.join(models_dir, "president.glb")
+    npc_glb = os.path.join(models_dir, "npc.glb")
 
-    write_glb(glb_path)
-    write_iqm(iqm_path)
-    validate_generated(glb_path, iqm_path)
+    write_glb(glb_test, "test")
+    write_iqm(iqm_test)
+    write_glb(pres_glb, "president")
+    write_glb(npc_glb, "npc")
 
-    print(f"Generated & validated: {glb_path} ({os.path.getsize(glb_path)} bytes)")
-    print(f"Generated & validated: {iqm_path} ({os.path.getsize(iqm_path)} bytes)")
+    validate_glb(glb_test)
+    validate_iqm(iqm_test)
+    validate_glb(pres_glb)
+    validate_glb(npc_glb)
+
+    for p in (glb_test, iqm_test, pres_glb, npc_glb):
+        print(f"Generated & validated: {p} ({os.path.getsize(p)} bytes)")
 
 
 if __name__ == "__main__":

@@ -185,8 +185,12 @@ void test_country_select_state_and_layout()
           "start button >= 80px");
     check(layout.reroll_name_button.w >= 80.0f && layout.reroll_name_button.h >= 80.0f,
           "reroll button >= 80px");
-    check(layout.back_to_countries_button.w >= 80.0f && layout.back_to_countries_button.h >= 80.0f,
-          "back-to-countries button >= 80px");
+    check(layout.load_button.w >= 80.0f && layout.load_button.h >= 80.0f,
+          "load button >= 80px");
+    check(layout.quick_debug_button.w >= 80.0f && layout.quick_debug_button.h >= 80.0f,
+          "quick debug button >= 80px");
+    check(layout.pause_menu_button.w >= 80.0f && layout.pause_menu_button.h >= 80.0f,
+          "pause/menu button >= 80px");
     for (std::size_t i = 0; i < layout.speed_button_count; ++i)
     {
         check(layout.speed_buttons[i].w >= 80.0f && layout.speed_buttons[i].h >= 80.0f,
@@ -199,7 +203,13 @@ void test_country_select_state_and_layout()
     check(act_card == ns::country::CountryUiAction::SelectCountry, "tapping card selects country");
     check(session.selected_country_index == 1U, "selected index becomes 1 (NUS)");
 
-    // Tap ACAK NAMA -> seed advances and name changes (or stays valid)
+    // Tap MUAT SIMPANAN -> emits LoadGame action
+    const ns::country::CountryUiAction act_load = session.handle_tap(
+        layout.load_button.x + 10.0f, layout.load_button.y + 10.0f, layout);
+    check(act_load == ns::country::CountryUiAction::LoadGame,
+          "tapping MUAT SIMPANAN returns LoadGame");
+
+    // Tap ACAK NAMA -> seed advances and name changes
     char prev_name[64]{};
     std::snprintf(prev_name, sizeof(prev_name), "%s", session.president_name);
     const ns::country::CountryUiAction act_reroll = session.handle_tap(
@@ -222,13 +232,28 @@ void test_country_select_state_and_layout()
     check(session.active_speed_index == 3U && session.active_speed()->multiplier == 3.0f,
           "selected speed is 3x");
 
-    // Tap PILIH NEGARA -> returns to CountrySelect
+    // Tap MENU button in Playing -> opens pause menu
+    const ns::country::CountryUiAction act_pause = session.handle_tap(
+        layout.pause_menu_button.x + 10.0f,
+        layout.pause_menu_button.y + 10.0f,
+        layout);
+    check(act_pause == ns::country::CountryUiAction::OpenPauseMenu,
+          "tapping MENU in Playing returns OpenPauseMenu");
+
+    // Return to select, enter DebugArena, and verify top-left button returns to CountrySelect
+    session.return_to_select();
+    const ns::country::CountryUiAction act_dbg = session.handle_tap(
+        layout.quick_debug_button.x + 10.0f, layout.quick_debug_button.y + 10.0f, layout);
+    check(act_dbg == ns::country::CountryUiAction::QuickDebug &&
+              session.screen_mode == ns::country::GameScreenMode::DebugArena,
+          "tapping Mode Debug enters DebugArena");
+
     const ns::country::CountryUiAction act_back = session.handle_tap(
-        layout.back_to_countries_button.x + 10.0f,
-        layout.back_to_countries_button.y + 10.0f,
+        layout.pause_menu_button.x + 10.0f,
+        layout.pause_menu_button.y + 10.0f,
         layout);
     check(act_back == ns::country::CountryUiAction::ReturnToCountrySelect,
-          "tapping PILIH NEGARA returns to CountrySelect");
+          "tapping top-left button in DebugArena returns to CountrySelect");
     check(session.screen_mode == ns::country::GameScreenMode::CountrySelect,
           "screen is back to CountrySelect");
 }

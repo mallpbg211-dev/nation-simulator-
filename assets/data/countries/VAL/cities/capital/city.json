@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "city_id": "capital",
+  "city_name": "Valora",
+  "half_extent_m": 58.0,
+  "ground_color": "#4A6456",
+  "sky_color": "#6498CC",
+  "fog_color": "#B3CADB",
+  "fog_start": 48.0,
+  "fog_end": 105.0,
+  "player_spawn": { "x": 0.0, "y": 0.0, "z": -20.5, "yaw_deg": 180.0 },
+  "roads": [
+    { "x": 0.0, "z": 0.0, "w": 11.0, "d": 54.0, "color": "#383F4B" },
+    { "x": 0.0, "z": -4.0, "w": 46.0, "d": 10.0, "color": "#383F4B" },
+    { "x": 0.0, "z": 16.0, "w": 46.0, "d": 9.0, "color": "#3F4652" }
+  ],
+  "sidewalks": [
+    { "x": 0.0, "z": -24.5, "w": 22.0, "d": 9.0, "color": "#C6C9CE" },
+    { "x": -7.5, "z": 0.0, "w": 3.5, "d": 54.0, "color": "#B2BAC4" },
+    { "x": 7.5, "z": 0.0, "w": 3.5, "d": 54.0, "color": "#B2BAC4" },
+    { "x": 0.0, "z": 24.5, "w": 22.0, "d": 7.0, "color": "#C0C3C8" },
+    { "x": -18.5, "z": -4.0, "w": 7.0, "d": 14.0, "color": "#B8C0CA" },
+    { "x": 18.5, "z": -4.0, "w": 7.0, "d": 14.0, "color": "#B8C0CA" },
+    { "x": 18.5, "z": 16.0, "w": 7.0, "d": 12.0, "color": "#B8C0CA" }
+  ],
+  "buildings": [
+    { "x": -28.0, "z": -24.0, "w": 12.0, "h": 12.0, "d": 10.0, "color": "#ADB8C6" },
+    { "x": -44.0, "z": -20.0, "w": 11.0, "h": 15.0, "d": 12.0, "color": "#9BA8B8" },
+    { "x": 28.0, "z": -24.0, "w": 12.0, "h": 11.0, "d": 10.0, "color": "#BCC4CE" },
+    { "x": 44.0, "z": -20.0, "w": 11.0, "h": 14.0, "d": 12.0, "color": "#A3B0C0" },
+    { "x": -28.0, "z": 16.0, "w": 11.0, "h": 13.0, "d": 10.0, "color": "#9BA6B6" },
+    { "x": -44.0, "z": 8.0, "w": 10.0, "h": 16.0, "d": 14.0, "color": "#8E9CAE" },
+    { "x": -44.0, "z": 28.0, "w": 12.0, "h": 10.0, "d": 11.0, "color": "#B8C0CA" },
+    { "x": 44.0, "z": 6.0, "w": 10.0, "h": 15.0, "d": 12.0, "color": "#A4B0BE" },
+    { "x": 44.0, "z": 28.0, "w": 12.0, "h": 11.0, "d": 11.0, "color": "#BDC4CC" },
+    { "x": -24.0, "z": 36.0, "w": 11.0, "h": 11.0, "d": 10.0, "color": "#A9B4C2" },
+    { "x": 24.0, "z": 36.0, "w": 11.0, "h": 11.5, "d": 10.0, "color": "#B2BCC8" }
+  ],
+  "landmarks": [
+    {
+      "id": "palace",
+      "kind": "palace",
+      "label": "Istana Valora",
+      "short_tag": "IST",
+      "x": 0.0, "z": -35.0, "w": 17.0, "h": 7.5, "d": 10.0,
+      "interact_x": 0.0, "interact_z": -26.5, "interact_radius": 6.0,
+      "color": "#EAE1CD"
+    },
+    {
+      "id": "parliament",
+      "kind": "parliament",
+      "label": "Gedung Parlemen",
+      "short_tag": "DPR",
+      "x": 0.0, "z": 35.0, "w": 17.0, "h": 8.5, "d": 11.0,
+      "interact_x": 0.0, "interact_z": 26.0, "interact_radius": 6.0,
+      "color": "#CC7856"
+    },
+    {
+      "id": "ministry_finance",
+      "kind": "finance",
+      "label": "Kem. Keuangan",
+      "short_tag": "KEU",
+      "x": -29.0, "z": -4.0, "w": 12.0, "h": 9.0, "d": 10.0,
+      "interact_x": -19.5, "interact_z": -4.0, "interact_radius": 6.0,
+      "color": "#4A82B8"
+    },
+    {
+      "id": "ministry_health",
+      "kind": "health",
+      "label": "Kem. Kesehatan",
+      "short_tag": "KES",
+      "x": 29.0, "z": -4.0, "w": 12.0, "h": 8.0, "d": 10.0,
+      "interact_x": 19.5, "interact_z": -4.0, "interact_radius": 6.0,
+      "color": "#47AB7B"
+    },
+    {
+      "id": "ministry_education",
+      "kind": "education",
+      "label": "Kem. Pendidikan",
+      "short_tag": "DIK",
+      "x": 29.0, "z": 16.0, "w": 12.0, "h": 8.0, "d": 10.0,
+      "interact_x": 19.5, "interact_z": 16.0, "interact_radius": 6.0,
+      "color": "#DBA84A"
+    }
+  ],
+  "npcs": [
+    { "name": "Garda Istana 1", "role": "guard", "ax": -5.5, "az": -27.5, "bx": -5.5, "bz": -22.5, "speed": 1.1, "color": "#CBE4FF" },
+    { "name": "Garda Istana 2", "role": "guard", "ax": 5.5, "az": -22.5, "bx": 5.5, "bz": -27.5, "speed": 1.1, "color": "#CBE4FF" },
+    { "name": "Warga Elena", "role": "citizen", "ax": -7.5, "az": -18.0, "bx": -7.5, "bz": 20.0, "speed": 1.4, "color": "#B8F2C6" },
+    { "name": "Warga Lukas", "role": "citizen", "ax": 7.5, "az": 20.0, "bx": 7.5, "bz": -18.0, "speed": 1.5, "color": "#FFE0A8" },
+    { "name": "Warga Nora", "role": "citizen", "ax": -18.0, "az": -8.0, "bx": 18.0, "bz": -8.0, "speed": 1.35, "color": "#FFC6C6" },
+    { "name": "Warga Marco", "role": "citizen", "ax": 18.0, "az": 0.0, "bx": -18.0, "bz": 0.0, "speed": 1.45, "color": "#C9C6FF" },
+    { "name": "Dosen Clara", "role": "citizen", "ax": 10.0, "az": 16.0, "bx": 20.0, "bz": 16.0, "speed": 1.25, "color": "#FFEBA8" },
+    { "name": "Medis Anton", "role": "citizen", "ax": 18.0, "az": -10.0, "bx": 18.0, "bz": 10.0, "speed": 1.3, "color": "#B4F4EC" },
+    { "name": "Warga Sofia", "role": "citizen", "ax": -7.5, "az": 22.0, "bx": 7.5, "bz": 22.0, "speed": 1.3, "color": "#FAD0EA" },
+    { "name": "Wartawan Leo", "role": "citizen", "ax": -10.0, "az": -24.0, "bx": 10.0, "bz": -24.0, "speed": 1.2, "color": "#DCE8FA" }
+  ]
+}

@@ -34,6 +34,7 @@ public:
 
     void reset(const ns::core::Vec3& spawn_pos = ns::core::Vec3{0.0f, 0.0f, 0.0f},
                float initial_facing_yaw_deg = 0.0f);
+    void set_position(const ns::core::Vec3& pos);
 
     void update(float move_x,
                 float move_y,

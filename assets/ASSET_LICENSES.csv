@@ -1,3 +1,5 @@
 asset,author,license,source,notes
 assets/test_models/humanoid_test.glb,NATION SIMULATOR (procedural generator),CC0-1.0,tools/generate_test_models.py,12-bone humanoid test rig with idle and walk clips for Phase 2 loader benchmark
-assets/test_models/humanoid_test.iqm,NATION SIMULATOR (procedural generator),CC0-1.0,tools/generate_test_models.py,12-bone humanoid test rig with idle and walk clips for Phase 2 loader benchmark
+assets/test_models/humanoid_test.iqm,NATION SIMULATOR (procedural generator),CC0-1.0,tools/generate_test_models.py,12-bone humanoid test rig with IQM_COLOR vertex array and idle/walk clips
+assets/models/president.glb,NATION SIMULATOR (procedural generator),CC0-1.0,tools/generate_test_models.py,Playable President placeholder in dark suit white shirt and red tie sharing 12-bone rig
+assets/models/npc.glb,NATION SIMULATOR (procedural generator),CC0-1.0,tools/generate_test_models.py,Bright neutral NPC character rig tinted per role/citizen sharing 12-bone rig
