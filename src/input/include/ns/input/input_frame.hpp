@@ -1,0 +1,121 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+namespace ns::input
+{
+
+constexpr std::size_t kMaxTouchSamples = 8;
+
+struct Vec2
+{
+    float x = 0.0f;
+    float y = 0.0f;
+};
+
+struct Rect
+{
+    float x = 0.0f;
+    float y = 0.0f;
+    float w = 0.0f;
+    float h = 0.0f;
+
+    bool contains(float px, float py) const;
+};
+
+struct TouchSample
+{
+    std::int32_t id = -1;
+    float x = 0.0f;
+    float y = 0.0f;
+};
+
+enum class InputButton : std::uint8_t
+{
+    Interact = 0,
+    Run = 1,
+    StorageRetest = 2,
+    Count = 3
+};
+
+struct VirtualJoystickState
+{
+    bool active = false;
+    std::int32_t touch_id = -1;
+    float origin_x = 0.0f;
+    float origin_y = 0.0f;
+    float knob_x = 0.0f;
+    float knob_y = 0.0f;
+    float radius = 96.0f;
+};
+
+struct TouchLayout
+{
+    float screen_w = 1600.0f;
+    float screen_h = 720.0f;
+    float left_zone_ratio = 0.40f;
+    float joystick_radius = 96.0f;
+    float joystick_deadzone = 0.12f;
+
+    // Touch targets >= 80 px on 1600x720 landscape reference (INPUT_AND_CAMERA.md).
+    Rect interact_button{1432.0f, 468.0f, 136.0f, 104.0f};
+    Rect run_button{1268.0f, 588.0f, 136.0f, 96.0f};
+    Rect retest_button{1392.0f, 24.0f, 184.0f, 84.0f};
+
+    static TouchLayout for_screen(float width, float height);
+};
+
+struct InputFrame
+{
+    // Normalized movement vector [-1, 1]; +x is right, +y is forward/up on screen.
+    Vec2 move_vec{};
+    // Screen-space pixel delta for camera look during this frame.
+    Vec2 look_delta{};
+
+    bool buttons_down[static_cast<std::size_t>(InputButton::Count)]{};
+    bool buttons_pressed[static_cast<std::size_t>(InputButton::Count)]{};
+    bool run_toggled = false;
+
+    VirtualJoystickState joystick{};
+    std::int32_t look_touch_id = -1;
+    Vec2 look_touch_pos{};
+    std::uint32_t interact_press_count = 0;
+
+    std::size_t active_touch_count = 0;
+    TouchSample active_touches[kMaxTouchSamples]{};
+
+    bool is_down(InputButton button) const;
+    bool just_pressed(InputButton button) const;
+};
+
+// Pure raylib-free multi-touch processor tracking pointers by touch ID.
+class TouchInputProcessor
+{
+public:
+    void reset();
+
+    InputFrame update(const TouchSample* samples,
+                      std::size_t sample_count,
+                      const TouchLayout& layout);
+
+private:
+    static constexpr std::size_t kButtonCount = static_cast<std::size_t>(InputButton::Count);
+
+    bool had_touch_id(std::int32_t id) const;
+    const Rect& button_rect(std::size_t index, const TouchLayout& layout) const;
+
+    VirtualJoystickState joystick_{};
+    std::int32_t look_touch_id_ = -1;
+    Vec2 look_prev_pos_{};
+    Vec2 look_pos_{};
+
+    std::int32_t button_touch_ids_[kButtonCount]{-1, -1, -1};
+    bool run_toggled_ = false;
+    std::uint32_t interact_press_count_ = 0;
+
+    std::size_t prev_touch_count_ = 0;
+    std::int32_t prev_touch_ids_[kMaxTouchSamples]{-1, -1, -1, -1, -1, -1, -1, -1};
+};
+
+} // namespace ns::input

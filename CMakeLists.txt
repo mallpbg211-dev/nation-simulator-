@@ -45,7 +45,21 @@ if(ANDROID)
 endif()
 
 # ---------------------------------------------------------------------------
-# Native application (raylib + platform + graphics + composition root)
+# input logic (raylib-free, host-testable)
+# ---------------------------------------------------------------------------
+add_library(ns_input_logic STATIC
+    src/input/src/input_processor.cpp
+)
+target_include_directories(ns_input_logic PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/input/include
+)
+target_link_libraries(ns_input_logic
+    PUBLIC ns_core
+    PRIVATE ns_compile_options
+)
+
+# ---------------------------------------------------------------------------
+# Native application (raylib + platform + input + graphics + composition root)
 # ---------------------------------------------------------------------------
 if(NS_BUILD_APP)
     include(FetchContent)
@@ -78,6 +92,17 @@ if(NS_BUILD_APP)
         PRIVATE raylib ns_compile_options
     )
 
+    add_library(ns_input STATIC
+        src/input/src/raylib_input_adapter.cpp
+    )
+    target_include_directories(ns_input PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/input/include
+    )
+    target_link_libraries(ns_input
+        PUBLIC ns_input_logic ns_core
+        PRIVATE raylib ns_compile_options
+    )
+
     add_library(ns_graphics STATIC
         src/graphics/src/minimal_scene.cpp
     )
@@ -85,7 +110,7 @@ if(NS_BUILD_APP)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/include
     )
     target_link_libraries(ns_graphics
-        PUBLIC ns_core ns_platform
+        PUBLIC ns_core ns_platform ns_input
         PRIVATE raylib ns_compile_options
     )
 
@@ -96,6 +121,8 @@ if(NS_BUILD_APP)
         target_link_libraries(main PRIVATE
             ns_graphics
             ns_platform
+            ns_input
+            ns_input_logic
             ns_core
             raylib
             android
@@ -113,6 +140,8 @@ if(NS_BUILD_APP)
         target_link_libraries(nation_simulator PRIVATE
             ns_graphics
             ns_platform
+            ns_input
+            ns_input_logic
             ns_core
             raylib
             ns_compile_options
@@ -125,7 +154,12 @@ endif()
 # ---------------------------------------------------------------------------
 if(NS_BUILD_HOST_TESTS)
     enable_testing()
+
     add_executable(test_app_state tests/test_app_state.cpp)
     target_link_libraries(test_app_state PRIVATE ns_core ns_compile_options)
     add_test(NAME core_app_state COMMAND test_app_state)
+
+    add_executable(test_input_processor tests/test_input_processor.cpp)
+    target_link_libraries(test_input_processor PRIVATE ns_input_logic ns_core ns_compile_options)
+    add_test(NAME input_processor COMMAND test_input_processor)
 endif()

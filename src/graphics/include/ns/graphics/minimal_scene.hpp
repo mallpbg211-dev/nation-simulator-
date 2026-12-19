@@ -5,8 +5,8 @@
 namespace ns::graphics
 {
 
-// Runs the Phase 1 minimal landscape scene (rotating 3D cube, FPS HUD,
-// pause/resume handling, and startup + tap-to-retest file write/read check).
+// Runs the minimal landscape scene (Phase 1 cube, FPS, file R/W test, pause/resume
+// plus Phase 2 Step 1 multi-touch input HUD).
 int run_phase1_scene(ns::core::Phase1AppState& state);
 
 } // namespace ns::graphics
