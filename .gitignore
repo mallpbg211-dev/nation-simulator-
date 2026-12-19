@@ -1,0 +1,33 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# C++ / CMake
+build/
+build-*/
+cmake-build-*/
+out/
+*.o
+*.obj
+*.a
+*.so
+*.exe
+
+# Android / Gradle
+android/.gradle/
+android/.cxx/
+android/local.properties
+android/app/build/
+android/app/.cxx/
+android/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.keystore
+!android/gradle/wrapper/gradle-wrapper.properties
