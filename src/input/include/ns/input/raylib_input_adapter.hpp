@@ -10,11 +10,18 @@ namespace ns::input
 class RaylibInputAdapter
 {
 public:
-    InputFrame poll(bool window_focused, float screen_width, float screen_height);
+    void set_safe_area(const SafeAreaInsets& insets);
+    const SafeAreaInsets& safe_area() const;
+
+    InputFrame poll(bool window_focused,
+                    float screen_width,
+                    float screen_height,
+                    bool debug_buttons_enabled);
     const TouchLayout& layout() const;
 
 private:
     TouchInputProcessor processor_{};
+    SafeAreaInsets safe_area_{};
     TouchLayout layout_{};
 };
 

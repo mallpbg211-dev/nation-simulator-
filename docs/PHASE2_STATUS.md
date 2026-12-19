@@ -1,23 +1,27 @@
 # Phase 2 Status & Verification Tracker
 
-Status: **Step 1 implemented; host tests passed; awaiting CI APK build and Redmi 9A verification**.
+Status: **Step 1 verified on Redmi 9A; Steps 2 (Part A) & 3 (Part B) implemented and host-tested; awaiting CI APK build and Redmi 9A verification**.
 
 ## Step Progress
 
 | Step | Scope | Status | Evidence |
 |---|---|---|---|
-| 1 | Input layer (`InputFrame`, touch-ID multi-touch, floating left joystick, right look drag, Interact & Run >= 80 px) | Host-tested; pending CI & Redmi 9A | `test_input_processor` & `test_app_state` passed with `g++ 12.2.0` (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -fno-exceptions -fno-rtti`) |
-| 2 | Third-person orbit camera (pitch clamp, smoothing, spring-arm collision) | Not started | - |
-| 3 | Placeholder character (walk/run on flat floor) | Not started | - |
+| 1 | Input layer (`InputFrame`, touch-ID multi-touch, floating left joystick, right look drag, Interact & Run >= 80 px, configurable safe-area insets) | Verified on Redmi 9A (safe-area margins refined in Steps 2-3) | `test_input_processor` passed (`g++ 12.2.0` strict flags) + Redmi 9A Step 1 verified |
+| 2 (A) | Third-person orbit camera (`look_delta`, pitch `-10..60` deg, zoom clamp, smoothing, FOV `60`, near `0.3`, floor spring-arm collision) | Host-tested; pending CI & Redmi 9A | `test_orbit_camera` passed (`g++ 12.2.0` strict flags) |
+| 3 (B) | Placeholder capsule character (camera-relative `move_vec`, walk `1.6 m/s` / run `4.0 m/s`, smooth facing yaw, flat floor) | Host-tested; pending CI & Redmi 9A | `test_player_controller` passed (`g++ 12.2.0` strict flags) |
 | 4 | Animated model loader benchmark (glTF/GLB vs IQM on Redmi 9A) | Not started | - |
 | 5 | Debug overlay (FPS, frame time, draw calls/triangles/memory) | Not started | - |
 | 6 | Audio SFX playback test on Android | Not started | - |
-| 7 | Safe-area insets handling for HUD | Not started | - |
+| 7 | Safe-area insets handling for HUD | Partially started (`SafeAreaInsets` added in `TouchLayout`) | - |
 
-## Step 1 Verification Checklist (Redmi 9A)
-- [ ] GitHub Actions `host-tests` (`core_app_state` + `input_processor`) and `build-android-debug` pass (`[Unverified]`).
-- [ ] Floating virtual joystick appears at landing point in left 40%, outputs `move_vec` in `[-1, 1]`, and returns to `(0, 0)` on release (`[Unverified]`).
-- [ ] Right 60% drag updates `look_delta` cleanly without jump on touch-down (`[Unverified]`).
-- [ ] Simultaneous 2-finger test: hold joystick + drag camera, then lift left thumb while keeping right thumb down -> `LookID` stays unchanged and `look_delta` does not jump (`[Unverified]`).
-- [ ] `Interact` (`136x104 px` on 1600x720) and `Run` (`136x96 px` on 1600x720) respond cleanly without triggering camera look drag (`[Unverified]`).
-- [ ] `R/W TEST` button (`184x84 px` on 1600x720) still runs Phase 1 file write/read check (`PASS`), and pause/resume clears active touches (`Active Touches (0)`) with no stuck touch (`[Unverified]`).
+## Step 2 (Part A) Verification Checklist — Orbit Camera (Redmi 9A)
+- [ ] Dragging on right 60% orbits camera smoothly around the character without initial jump (`[Unverified]`).
+- [ ] Pitch clamps cleanly at `-10` deg (upward look) and `+60` deg (overhead look) (`[Unverified]`).
+- [ ] When pitching downward near the floor (`-10` deg), `hit=YES` triggers in Debug HUD and camera stays above floor without clipping through (`near=0.3`, `FOV=60`) (`[Unverified]`).
+
+## Step 3 (Part B) Verification Checklist — Placeholder Capsule Character (Redmi 9A)
+- [ ] Capsule stands cleanly on the flat 48x48m floor with ground blob shadow (`[Unverified]`).
+- [ ] Pushing joystick UP moves character in the camera's forward direction even after orbiting the camera (`[Unverified]`).
+- [ ] Walk speed shows `1.60 m/s` (`RUN OFF`) and Run speed shows `4.00 m/s` (`RUN ON`) (`[Unverified]`).
+- [ ] Capsule visor smoothly rotates toward movement direction; tapping `INTERACT` highlights capsule (`[Unverified]`).
+- [ ] Right-side buttons (`INTERACT`, `RUN`, `DEBUG`, `R/W TEST`) sit clear of Android navigation bar; `[DEBUG]` toggles compact panel and Phase 1 rotating cube (`[Unverified]`).

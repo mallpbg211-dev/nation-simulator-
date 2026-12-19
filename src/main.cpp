@@ -4,7 +4,7 @@
 
 int main(int /*argc*/, char* /*argv*/[])
 {
-    NS_LOG_I("NS_MAIN", "Starting NATION SIMULATOR (Phase 2 Step 1)");
+    NS_LOG_I("NS_MAIN", "Starting NATION SIMULATOR (Phase 2 Steps 2-3)");
     ns::core::Phase1AppState state;
     return ns::graphics::run_phase1_scene(state);
 }

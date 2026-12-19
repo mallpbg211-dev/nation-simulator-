@@ -10,8 +10,7 @@ namespace
 {
 
 constexpr float kMinButtonSizePx = 80.0f;
-constexpr float kMinMarginPx = 24.0f;
-constexpr float kButtonGapPx = 20.0f;
+constexpr float kButtonGapPx = 24.0f;
 
 float clamp_float(float v, float lo, float hi)
 {
@@ -51,7 +50,9 @@ bool Rect::contains(float px, float py) const
     return px >= x && px <= (x + w) && py >= y && py <= (y + h);
 }
 
-TouchLayout TouchLayout::for_screen(float width, float height)
+TouchLayout TouchLayout::for_screen(float width,
+                                  float height,
+                                  const SafeAreaInsets& safe_area_in)
 {
     TouchLayout layout;
     layout.screen_w = width > 1.0f ? width : 1600.0f;
@@ -61,33 +62,50 @@ TouchLayout TouchLayout::for_screen(float width, float height)
     const float scale_y = layout.screen_h / 720.0f;
     const float scale = std::min(scale_x, scale_y);
 
+    SafeAreaInsets scaled_safe;
+    scaled_safe.left = std::max(0.0f, safe_area_in.left * scale);
+    scaled_safe.top = std::max(0.0f, safe_area_in.top * scale);
+    scaled_safe.right = std::max(0.0f, safe_area_in.right * scale);
+    scaled_safe.bottom = std::max(0.0f, safe_area_in.bottom * scale);
+    layout.safe_area = scaled_safe;
+
     layout.joystick_radius = std::max(72.0f, 96.0f * scale);
 
     const float interact_w = std::max(kMinButtonSizePx, 136.0f * scale);
     const float interact_h = std::max(kMinButtonSizePx, 104.0f * scale);
     const float run_w = std::max(kMinButtonSizePx, 136.0f * scale);
     const float run_h = std::max(kMinButtonSizePx, 96.0f * scale);
-    const float retest_w = std::max(kMinButtonSizePx, 184.0f * scale);
-    const float retest_h = std::max(kMinButtonSizePx, 84.0f * scale);
+    const float debug_w = std::max(kMinButtonSizePx, 140.0f * scale);
+    const float debug_h = std::max(kMinButtonSizePx, 80.0f * scale);
+    const float retest_w = std::max(kMinButtonSizePx, 160.0f * scale);
+    const float retest_h = std::max(kMinButtonSizePx, 80.0f * scale);
 
-    const float margin = std::max(16.0f, kMinMarginPx * scale);
-    const float gap = std::max(12.0f, kButtonGapPx * scale);
+    const float gap = std::max(16.0f, kButtonGapPx * scale);
+    const float safe_right_x = layout.screen_w - scaled_safe.right;
+    const float safe_bottom_y = layout.screen_h - scaled_safe.bottom;
 
+    // Shifted inward left and upward from screen edges to stay clear of Android nav bars.
     layout.interact_button = Rect{
-        layout.screen_w - margin - interact_w,
-        layout.screen_h - margin - interact_h - gap - run_h * 0.35f,
+        safe_right_x - interact_w,
+        safe_bottom_y - interact_h - run_h * 0.45f - gap,
         interact_w,
         interact_h
     };
     layout.run_button = Rect{
         layout.interact_button.x - gap - run_w,
-        layout.screen_h - margin - run_h,
+        safe_bottom_y - run_h,
         run_w,
         run_h
     };
+    layout.debug_button = Rect{
+        safe_right_x - debug_w,
+        scaled_safe.top,
+        debug_w,
+        debug_h
+    };
     layout.retest_button = Rect{
-        layout.screen_w - margin - retest_w,
-        margin,
+        layout.debug_button.x - gap - retest_w,
+        scaled_safe.top,
         retest_w,
         retest_h
     };
@@ -154,6 +172,8 @@ const Rect& TouchInputProcessor::button_rect(std::size_t index, const TouchLayou
             return layout.run_button;
         case InputButton::StorageRetest:
             return layout.retest_button;
+        case InputButton::DebugToggle:
+            return layout.debug_button;
         case InputButton::Count:
             break;
     }
@@ -162,7 +182,8 @@ const Rect& TouchInputProcessor::button_rect(std::size_t index, const TouchLayou
 
 InputFrame TouchInputProcessor::update(const TouchSample* samples,
                                        std::size_t sample_count,
-                                       const TouchLayout& layout)
+                                       const TouchLayout& layout,
+                                       bool debug_buttons_enabled)
 {
     InputFrame frame;
 
@@ -183,12 +204,14 @@ InputFrame TouchInputProcessor::update(const TouchSample* samples,
     frame.active_touch_count = valid_count;
 
     // 1. Release bindings whose touch ID is no longer active.
-    if (joystick_.active && find_sample_by_id(valid_samples, valid_count, joystick_.touch_id) == nullptr)
+    if (joystick_.active &&
+        find_sample_by_id(valid_samples, valid_count, joystick_.touch_id) == nullptr)
     {
         joystick_ = VirtualJoystickState{};
     }
 
-    if (look_touch_id_ >= 0 && find_sample_by_id(valid_samples, valid_count, look_touch_id_) == nullptr)
+    if (look_touch_id_ >= 0 &&
+        find_sample_by_id(valid_samples, valid_count, look_touch_id_) == nullptr)
     {
         look_touch_id_ = -1;
         look_prev_pos_ = Vec2{};
@@ -219,6 +242,10 @@ InputFrame TouchInputProcessor::update(const TouchSample* samples,
         bool consumed = false;
         for (std::size_t b = 0; b < kButtonCount; ++b)
         {
+            if (b == static_cast<std::size_t>(InputButton::StorageRetest) && !debug_buttons_enabled)
+            {
+                continue;
+            }
             if (button_touch_ids_[b] < 0 && button_rect(b, layout).contains(sample.x, sample.y))
             {
                 button_touch_ids_[b] = sample.id;
@@ -246,10 +273,10 @@ InputFrame TouchInputProcessor::update(const TouchSample* samples,
             if (!joystick_.active)
             {
                 const float r = layout.joystick_radius;
-                const float min_x = std::min(r + 8.0f, left_split_x * 0.5f);
+                const float min_x = std::min(layout.safe_area.left + r, left_split_x * 0.5f);
                 const float max_x = std::max(min_x, left_split_x - r * 0.25f);
-                const float min_y = std::min(r + 8.0f, layout.screen_h * 0.5f);
-                const float max_y = std::max(min_y, layout.screen_h - r - 8.0f);
+                const float min_y = std::min(layout.safe_area.top + r, layout.screen_h * 0.5f);
+                const float max_y = std::max(min_y, layout.screen_h - layout.safe_area.bottom - r);
 
                 joystick_.active = true;
                 joystick_.touch_id = sample.id;
@@ -322,8 +349,6 @@ InputFrame TouchInputProcessor::update(const TouchSample* samples,
     {
         frame.buttons_down[b] = (button_touch_ids_[b] >= 0);
     }
-    // Run is a logical toggle action so tapping it OFF immediately clears is_down(Run)
-    // even on the press frame before the finger lifts.
     frame.buttons_down[static_cast<std::size_t>(InputButton::Run)] = run_toggled_;
 
     frame.run_toggled = run_toggled_;

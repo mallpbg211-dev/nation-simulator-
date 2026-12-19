@@ -24,6 +24,16 @@ struct Rect
     bool contains(float px, float py) const;
 };
 
+struct SafeAreaInsets
+{
+    // Default safe-area margins in 1600x720 reference coordinates to keep controls clear
+    // of Android navigation bars and rounded screen corners.
+    float left = 24.0f;
+    float top = 24.0f;
+    float right = 96.0f;
+    float bottom = 64.0f;
+};
+
 struct TouchSample
 {
     std::int32_t id = -1;
@@ -36,7 +46,8 @@ enum class InputButton : std::uint8_t
     Interact = 0,
     Run = 1,
     StorageRetest = 2,
-    Count = 3
+    DebugToggle = 3,
+    Count = 4
 };
 
 struct VirtualJoystickState
@@ -57,13 +68,17 @@ struct TouchLayout
     float left_zone_ratio = 0.40f;
     float joystick_radius = 96.0f;
     float joystick_deadzone = 0.12f;
+    SafeAreaInsets safe_area{};
 
-    // Touch targets >= 80 px on 1600x720 landscape reference (INPUT_AND_CAMERA.md).
-    Rect interact_button{1432.0f, 468.0f, 136.0f, 104.0f};
-    Rect run_button{1268.0f, 588.0f, 136.0f, 96.0f};
-    Rect retest_button{1392.0f, 24.0f, 184.0f, 84.0f};
+    // Touch targets >= 80 px on 1600x720 landscape reference, inset by safe_area.
+    Rect interact_button{1360.0f, 420.0f, 136.0f, 104.0f};
+    Rect run_button{1196.0f, 544.0f, 136.0f, 96.0f};
+    Rect debug_button{1364.0f, 24.0f, 140.0f, 80.0f};
+    Rect retest_button{1184.0f, 24.0f, 160.0f, 80.0f};
 
-    static TouchLayout for_screen(float width, float height);
+    static TouchLayout for_screen(float width,
+                                  float height,
+                                  const SafeAreaInsets& safe_area = SafeAreaInsets{});
 };
 
 struct InputFrame
@@ -97,7 +112,8 @@ public:
 
     InputFrame update(const TouchSample* samples,
                       std::size_t sample_count,
-                      const TouchLayout& layout);
+                      const TouchLayout& layout,
+                      bool debug_buttons_enabled = true);
 
 private:
     static constexpr std::size_t kButtonCount = static_cast<std::size_t>(InputButton::Count);
@@ -110,7 +126,7 @@ private:
     Vec2 look_prev_pos_{};
     Vec2 look_pos_{};
 
-    std::int32_t button_touch_ids_[kButtonCount]{-1, -1, -1};
+    std::int32_t button_touch_ids_[kButtonCount]{-1, -1, -1, -1};
     bool run_toggled_ = false;
     std::uint32_t interact_press_count_ = 0;
 

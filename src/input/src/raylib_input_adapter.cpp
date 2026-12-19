@@ -7,14 +7,27 @@
 namespace ns::input
 {
 
-InputFrame RaylibInputAdapter::poll(bool window_focused, float screen_width, float screen_height)
+void RaylibInputAdapter::set_safe_area(const SafeAreaInsets& insets)
 {
-    layout_ = TouchLayout::for_screen(screen_width, screen_height);
+    safe_area_ = insets;
+}
+
+const SafeAreaInsets& RaylibInputAdapter::safe_area() const
+{
+    return safe_area_;
+}
+
+InputFrame RaylibInputAdapter::poll(bool window_focused,
+                                    float screen_width,
+                                    float screen_height,
+                                    bool debug_buttons_enabled)
+{
+    layout_ = TouchLayout::for_screen(screen_width, screen_height, safe_area_);
 
     if (!window_focused)
     {
         processor_.reset();
-        return processor_.update(nullptr, 0, layout_);
+        return processor_.update(nullptr, 0, layout_, debug_buttons_enabled);
     }
 
     TouchSample samples[kMaxTouchSamples]{};
@@ -43,7 +56,7 @@ InputFrame RaylibInputAdapter::poll(bool window_focused, float screen_width, flo
         count = 1;
     }
 
-    return processor_.update(samples, count, layout_);
+    return processor_.update(samples, count, layout_, debug_buttons_enabled);
 }
 
 const TouchLayout& RaylibInputAdapter::layout() const

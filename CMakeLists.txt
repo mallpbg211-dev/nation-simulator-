@@ -59,6 +59,34 @@ target_link_libraries(ns_input_logic
 )
 
 # ---------------------------------------------------------------------------
+# camera (raylib-free, host-testable)
+# ---------------------------------------------------------------------------
+add_library(ns_camera STATIC
+    src/camera/src/orbit_camera.cpp
+)
+target_include_directories(ns_camera PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/camera/include
+)
+target_link_libraries(ns_camera
+    PUBLIC ns_core
+    PRIVATE ns_compile_options
+)
+
+# ---------------------------------------------------------------------------
+# character (raylib-free, host-testable)
+# ---------------------------------------------------------------------------
+add_library(ns_character STATIC
+    src/character/src/player_controller.cpp
+)
+target_include_directories(ns_character PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/character/include
+)
+target_link_libraries(ns_character
+    PUBLIC ns_core
+    PRIVATE ns_compile_options
+)
+
+# ---------------------------------------------------------------------------
 # Native application (raylib + platform + input + graphics + composition root)
 # ---------------------------------------------------------------------------
 if(NS_BUILD_APP)
@@ -110,7 +138,7 @@ if(NS_BUILD_APP)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/include
     )
     target_link_libraries(ns_graphics
-        PUBLIC ns_core ns_platform ns_input
+        PUBLIC ns_core ns_platform ns_input ns_camera ns_character
         PRIVATE raylib ns_compile_options
     )
 
@@ -123,6 +151,8 @@ if(NS_BUILD_APP)
             ns_platform
             ns_input
             ns_input_logic
+            ns_camera
+            ns_character
             ns_core
             raylib
             android
@@ -142,6 +172,8 @@ if(NS_BUILD_APP)
             ns_platform
             ns_input
             ns_input_logic
+            ns_camera
+            ns_character
             ns_core
             raylib
             ns_compile_options
@@ -162,4 +194,12 @@ if(NS_BUILD_HOST_TESTS)
     add_executable(test_input_processor tests/test_input_processor.cpp)
     target_link_libraries(test_input_processor PRIVATE ns_input_logic ns_core ns_compile_options)
     add_test(NAME input_processor COMMAND test_input_processor)
+
+    add_executable(test_orbit_camera tests/test_orbit_camera.cpp)
+    target_link_libraries(test_orbit_camera PRIVATE ns_camera ns_core ns_compile_options)
+    add_test(NAME orbit_camera COMMAND test_orbit_camera)
+
+    add_executable(test_player_controller tests/test_player_controller.cpp)
+    target_link_libraries(test_player_controller PRIVATE ns_character ns_core ns_compile_options)
+    add_test(NAME player_controller COMMAND test_player_controller)
 endif()

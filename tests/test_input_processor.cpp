@@ -161,6 +161,32 @@ void test_reset_prevents_stuck_touches()
           "reset clears look_delta");
 }
 
+void test_safe_area_margins_and_debug_visibility()
+{
+    ns::input::SafeAreaInsets safe;
+    safe.right = 120.0f;
+    safe.bottom = 72.0f;
+    const ns::input::TouchLayout layout =
+        ns::input::TouchLayout::for_screen(1600.0f, 720.0f, safe);
+
+    check(layout.interact_button.x + layout.interact_button.w <= 1600.0f - 120.0f + 0.1f,
+          "interact button respects right safe area");
+    check(layout.run_button.y + layout.run_button.h <= 720.0f - 72.0f + 0.1f,
+          "run button respects bottom safe area");
+    check(layout.debug_button.w >= 80.0f && layout.debug_button.h >= 80.0f,
+          "debug button >= 80px");
+
+    // When debug_buttons_enabled == false, tapping hidden retest_button triggers look instead.
+    ns::input::TouchInputProcessor proc;
+    const float rtx = layout.retest_button.x + layout.retest_button.w * 0.5f;
+    const float rty = layout.retest_button.y + layout.retest_button.h * 0.5f;
+    const ns::input::TouchSample tap_hidden[] = {{7, rtx, rty}};
+    const ns::input::InputFrame f = proc.update(tap_hidden, 1, layout, false);
+    check(!f.just_pressed(ns::input::InputButton::StorageRetest),
+          "hidden R/W test button does not trigger when debug mode is closed");
+    check(f.look_touch_id == 7, "touch on hidden R/W area falls through to camera look");
+}
+
 } // namespace
 
 int main()
@@ -169,6 +195,7 @@ int main()
     test_multitouch_id_tracking_across_index_shift();
     test_buttons_hit_and_multitouch_isolation();
     test_reset_prevents_stuck_touches();
+    test_safe_area_margins_and_debug_visibility();
 
     if (g_failures != 0)
     {

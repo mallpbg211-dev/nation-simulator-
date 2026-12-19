@@ -11,9 +11,9 @@ Update this file in the same change that alters a feature's status, with evidenc
 | F-004 | GitHub Actions APK build | 1 | P0 | Done (CI 2026-12-19 02:35 UTC; lib/armeabi-v7a/libmain.so 1.395.208 B) |
 | F-005 | File write/read test on Android | 1 | P0 | Done (Redmi 9A PASS) |
 | F-006 | Debug overlay (FPS, memory) | 1/2 | P0 | In progress |
-| F-007 | Input layer + virtual joystick | 2 | P0 | In progress |
-| F-008 | Third-person camera with collision | 2 | P0 | Not started |
-| F-009 | Player character + animations | 2 | P0 | Not started |
+| F-007 | Input layer + virtual joystick | 2 | P0 | Done (Redmi 9A Step 1 verified; safe-area updated) |
+| F-008 | Third-person camera with collision | 2 | P0 | In progress |
+| F-009 | Player character + animations | 2 | P0 | In progress |
 | F-010 | Model/animation loader verification | 2 | P0 | Not started |
 | F-011 | Chunk streaming | 3 | P0 | Not started |
 | F-012 | Terrain + sky + day/night | 3 | P0 | Not started |
