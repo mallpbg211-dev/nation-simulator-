@@ -77,8 +77,13 @@ TouchLayout TouchLayout::for_screen(float width,
     const float run_h = std::max(kMinButtonSizePx, 96.0f * scale);
     const float debug_w = std::max(kMinButtonSizePx, 140.0f * scale);
     const float debug_h = std::max(kMinButtonSizePx, 80.0f * scale);
-    const float retest_w = std::max(kMinButtonSizePx, 160.0f * scale);
+    const float retest_w = std::max(kMinButtonSizePx, 144.0f * scale);
     const float retest_h = std::max(kMinButtonSizePx, 80.0f * scale);
+    const float model_toggle_w = std::max(kMinButtonSizePx, 160.0f * scale);
+    const float model_toggle_h = std::max(kMinButtonSizePx, 80.0f * scale);
+    const float model_btn_w = std::max(kMinButtonSizePx, 140.0f * scale);
+    const float model_btn_h = std::max(kMinButtonSizePx, 80.0f * scale);
+    const float model_anim_w = std::max(kMinButtonSizePx, 160.0f * scale);
 
     const float gap = std::max(16.0f, kButtonGapPx * scale);
     const float safe_right_x = layout.screen_w - scaled_safe.right;
@@ -108,6 +113,46 @@ TouchLayout TouchLayout::for_screen(float width,
         scaled_safe.top,
         retest_w,
         retest_h
+    };
+    layout.model_test_button = Rect{
+        layout.retest_button.x - gap - model_toggle_w,
+        scaled_safe.top,
+        model_toggle_w,
+        model_toggle_h
+    };
+
+    const float row2_y = scaled_safe.top + debug_h + gap * 0.75f;
+    layout.model_iqm_button = Rect{
+        safe_right_x - model_btn_w,
+        row2_y,
+        model_btn_w,
+        model_btn_h
+    };
+    layout.model_glb_button = Rect{
+        layout.model_iqm_button.x - gap - model_btn_w,
+        row2_y,
+        model_btn_w,
+        model_btn_h
+    };
+    layout.model_anim_button = Rect{
+        layout.model_glb_button.x - gap - model_anim_w,
+        row2_y,
+        model_anim_w,
+        model_btn_h
+    };
+
+    const float row3_y = row2_y + model_btn_h + gap * 0.75f;
+    layout.model_inc_button = Rect{
+        safe_right_x - model_btn_w,
+        row3_y,
+        model_btn_w,
+        model_btn_h
+    };
+    layout.model_dec_button = Rect{
+        layout.model_inc_button.x - gap - model_btn_w,
+        row3_y,
+        model_btn_w,
+        model_btn_h
     };
 
     return layout;
@@ -174,6 +219,18 @@ const Rect& TouchInputProcessor::button_rect(std::size_t index, const TouchLayou
             return layout.retest_button;
         case InputButton::DebugToggle:
             return layout.debug_button;
+        case InputButton::ModelTestToggle:
+            return layout.model_test_button;
+        case InputButton::ModelLoadGlb:
+            return layout.model_glb_button;
+        case InputButton::ModelLoadIqm:
+            return layout.model_iqm_button;
+        case InputButton::ModelAnimToggle:
+            return layout.model_anim_button;
+        case InputButton::ModelCountDec:
+            return layout.model_dec_button;
+        case InputButton::ModelCountInc:
+            return layout.model_inc_button;
         case InputButton::Count:
             break;
     }
@@ -183,7 +240,8 @@ const Rect& TouchInputProcessor::button_rect(std::size_t index, const TouchLayou
 InputFrame TouchInputProcessor::update(const TouchSample* samples,
                                        std::size_t sample_count,
                                        const TouchLayout& layout,
-                                       bool debug_buttons_enabled)
+                                       bool debug_buttons_enabled,
+                                       bool model_test_buttons_enabled)
 {
     InputFrame frame;
 
@@ -242,7 +300,16 @@ InputFrame TouchInputProcessor::update(const TouchSample* samples,
         bool consumed = false;
         for (std::size_t b = 0; b < kButtonCount; ++b)
         {
-            if (b == static_cast<std::size_t>(InputButton::StorageRetest) && !debug_buttons_enabled)
+            const InputButton btn = static_cast<InputButton>(b);
+            if ((btn == InputButton::StorageRetest || btn == InputButton::ModelTestToggle) &&
+                !debug_buttons_enabled)
+            {
+                continue;
+            }
+            if ((btn == InputButton::ModelLoadGlb || btn == InputButton::ModelLoadIqm ||
+                 btn == InputButton::ModelAnimToggle || btn == InputButton::ModelCountDec ||
+                 btn == InputButton::ModelCountInc) &&
+                !(debug_buttons_enabled && model_test_buttons_enabled))
             {
                 continue;
             }

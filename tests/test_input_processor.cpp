@@ -187,6 +187,46 @@ void test_safe_area_margins_and_debug_visibility()
     check(f.look_touch_id == 7, "touch on hidden R/W area falls through to camera look");
 }
 
+void test_model_test_buttons_gating_and_sizes()
+{
+    const ns::input::TouchLayout layout = ns::input::TouchLayout::for_screen(1600.0f, 720.0f);
+    const ns::input::Rect* model_rects[] = {
+        &layout.model_test_button,
+        &layout.model_glb_button,
+        &layout.model_iqm_button,
+        &layout.model_anim_button,
+        &layout.model_dec_button,
+        &layout.model_inc_button,
+    };
+    for (const ns::input::Rect* r : model_rects)
+    {
+        check(r->w >= 80.0f && r->h >= 80.0f, "model test button >= 80px");
+        check(r->x + r->w <= layout.screen_w - layout.safe_area.right + 0.1f,
+              "model test button respects right safe area");
+        check(r->y + r->h < layout.interact_button.y,
+              "model test buttons stay cleanly above interact button");
+    }
+
+    ns::input::TouchInputProcessor proc;
+    const float gx = layout.model_glb_button.x + layout.model_glb_button.w * 0.5f;
+    const float gy = layout.model_glb_button.y + layout.model_glb_button.h * 0.5f;
+
+    // Debug open, model test closed -> ModelLoadGlb must fall through to camera look.
+    const ns::input::TouchSample tap_hidden_glb[] = {{8, gx, gy}};
+    const ns::input::InputFrame f0 = proc.update(tap_hidden_glb, 1, layout, true, false);
+    check(!f0.just_pressed(ns::input::InputButton::ModelLoadGlb),
+          "ModelLoadGlb ignored when model_test_buttons_enabled is false");
+    check(f0.look_touch_id == 8, "hidden GLB button falls through to camera look");
+
+    // Release, then tap with both debug_buttons_enabled && model_test_buttons_enabled == true.
+    (void)proc.update(nullptr, 0, layout, true, true);
+    const ns::input::TouchSample tap_visible_glb[] = {{9, gx, gy}};
+    const ns::input::InputFrame f1 = proc.update(tap_visible_glb, 1, layout, true, true);
+    check(f1.just_pressed(ns::input::InputButton::ModelLoadGlb),
+          "ModelLoadGlb triggers when debug & model test modes are enabled");
+    check(f1.look_touch_id == -1, "visible ModelLoadGlb consumes touch without camera look");
+}
+
 } // namespace
 
 int main()
@@ -196,6 +236,7 @@ int main()
     test_buttons_hit_and_multitouch_isolation();
     test_reset_prevents_stuck_touches();
     test_safe_area_margins_and_debug_visibility();
+    test_model_test_buttons_gating_and_sizes();
 
     if (g_failures != 0)
     {
@@ -203,6 +244,6 @@ int main()
         return 1;
     }
 
-    std::printf("All Phase 2 Step 1 input processor host tests passed.\n");
+    std::printf("All Phase 2 input processor host tests passed.\n");
     return 0;
 }

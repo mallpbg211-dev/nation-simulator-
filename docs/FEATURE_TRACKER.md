@@ -12,9 +12,9 @@ Update this file in the same change that alters a feature's status, with evidenc
 | F-005 | File write/read test on Android | 1 | P0 | Done (Redmi 9A PASS) |
 | F-006 | Debug overlay (FPS, memory) | 1/2 | P0 | In progress |
 | F-007 | Input layer + virtual joystick | 2 | P0 | Done (Redmi 9A Step 1 verified; safe-area updated) |
-| F-008 | Third-person camera with collision | 2 | P0 | In progress |
-| F-009 | Player character + animations | 2 | P0 | In progress |
-| F-010 | Model/animation loader verification | 2 | P0 | Not started |
+| F-008 | Third-person camera with collision | 2 | P0 | Done (Redmi 9A Step 2A verified) |
+| F-009 | Player character + animations | 2 | P0 | Done (Redmi 9A Step 3B placeholder capsule verified) |
+| F-010 | Model/animation loader verification | 2 | P0 | In progress (Step 4 GLB/IQM test mode implemented; pending Redmi 9A benchmark) |
 | F-011 | Chunk streaming | 3 | P0 | Not started |
 | F-012 | Terrain + sky + day/night | 3 | P0 | Not started |
 | F-013 | Data-driven country loader + validator | 3 | P0 | Not started |

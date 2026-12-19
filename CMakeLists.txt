@@ -35,6 +35,7 @@ endif()
 add_library(ns_core STATIC
     src/core/src/app_state.cpp
     src/core/src/log.cpp
+    src/core/src/model_bench_state.cpp
 )
 target_include_directories(ns_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/include
@@ -202,4 +203,8 @@ if(NS_BUILD_HOST_TESTS)
     add_executable(test_player_controller tests/test_player_controller.cpp)
     target_link_libraries(test_player_controller PRIVATE ns_character ns_core ns_compile_options)
     add_test(NAME player_controller COMMAND test_player_controller)
+
+    add_executable(test_model_bench_state tests/test_model_bench_state.cpp)
+    target_link_libraries(test_model_bench_state PRIVATE ns_core ns_compile_options)
+    add_test(NAME model_bench_state COMMAND test_model_bench_state)
 endif()

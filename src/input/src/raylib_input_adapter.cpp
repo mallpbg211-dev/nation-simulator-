@@ -20,14 +20,16 @@ const SafeAreaInsets& RaylibInputAdapter::safe_area() const
 InputFrame RaylibInputAdapter::poll(bool window_focused,
                                     float screen_width,
                                     float screen_height,
-                                    bool debug_buttons_enabled)
+                                    bool debug_buttons_enabled,
+                                    bool model_test_buttons_enabled)
 {
     layout_ = TouchLayout::for_screen(screen_width, screen_height, safe_area_);
 
     if (!window_focused)
     {
         processor_.reset();
-        return processor_.update(nullptr, 0, layout_, debug_buttons_enabled);
+        return processor_.update(
+            nullptr, 0, layout_, debug_buttons_enabled, model_test_buttons_enabled);
     }
 
     TouchSample samples[kMaxTouchSamples]{};
@@ -56,7 +58,8 @@ InputFrame RaylibInputAdapter::poll(bool window_focused,
         count = 1;
     }
 
-    return processor_.update(samples, count, layout_, debug_buttons_enabled);
+    return processor_.update(
+        samples, count, layout_, debug_buttons_enabled, model_test_buttons_enabled);
 }
 
 const TouchLayout& RaylibInputAdapter::layout() const

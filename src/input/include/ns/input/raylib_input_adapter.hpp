@@ -16,7 +16,8 @@ public:
     InputFrame poll(bool window_focused,
                     float screen_width,
                     float screen_height,
-                    bool debug_buttons_enabled);
+                    bool debug_buttons_enabled = true,
+                    bool model_test_buttons_enabled = false);
     const TouchLayout& layout() const;
 
 private:

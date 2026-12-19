@@ -47,7 +47,13 @@ enum class InputButton : std::uint8_t
     Run = 1,
     StorageRetest = 2,
     DebugToggle = 3,
-    Count = 4
+    ModelTestToggle = 4,
+    ModelLoadGlb = 5,
+    ModelLoadIqm = 6,
+    ModelAnimToggle = 7,
+    ModelCountDec = 8,
+    ModelCountInc = 9,
+    Count = 10
 };
 
 struct VirtualJoystickState
@@ -71,10 +77,18 @@ struct TouchLayout
     SafeAreaInsets safe_area{};
 
     // Touch targets >= 80 px on 1600x720 landscape reference, inset by safe_area.
-    Rect interact_button{1360.0f, 420.0f, 136.0f, 104.0f};
-    Rect run_button{1196.0f, 544.0f, 136.0f, 96.0f};
+    Rect interact_button{1368.0f, 484.0f, 136.0f, 104.0f};
+    Rect run_button{1208.0f, 560.0f, 136.0f, 96.0f};
     Rect debug_button{1364.0f, 24.0f, 140.0f, 80.0f};
-    Rect retest_button{1184.0f, 24.0f, 160.0f, 80.0f};
+    Rect retest_button{1196.0f, 24.0f, 144.0f, 80.0f};
+    Rect model_test_button{1012.0f, 24.0f, 160.0f, 80.0f};
+
+    // Shown only when debug mode AND model test mode are both open.
+    Rect model_anim_button{1016.0f, 120.0f, 160.0f, 80.0f};
+    Rect model_glb_button{1200.0f, 120.0f, 140.0f, 80.0f};
+    Rect model_iqm_button{1364.0f, 120.0f, 140.0f, 80.0f};
+    Rect model_dec_button{1200.0f, 216.0f, 140.0f, 80.0f};
+    Rect model_inc_button{1364.0f, 216.0f, 140.0f, 80.0f};
 
     static TouchLayout for_screen(float width,
                                   float height,
@@ -113,7 +127,8 @@ public:
     InputFrame update(const TouchSample* samples,
                       std::size_t sample_count,
                       const TouchLayout& layout,
-                      bool debug_buttons_enabled = true);
+                      bool debug_buttons_enabled = true,
+                      bool model_test_buttons_enabled = false);
 
 private:
     static constexpr std::size_t kButtonCount = static_cast<std::size_t>(InputButton::Count);
@@ -126,7 +141,7 @@ private:
     Vec2 look_prev_pos_{};
     Vec2 look_pos_{};
 
-    std::int32_t button_touch_ids_[kButtonCount]{-1, -1, -1, -1};
+    std::int32_t button_touch_ids_[kButtonCount]{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
     bool run_toggled_ = false;
     std::uint32_t interact_press_count_ = 0;
 

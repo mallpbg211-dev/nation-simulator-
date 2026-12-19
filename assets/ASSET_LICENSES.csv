@@ -1,0 +1,3 @@
+asset,author,license,source,notes
+assets/test_models/humanoid_test.glb,NATION SIMULATOR (procedural generator),CC0-1.0,tools/generate_test_models.py,12-bone humanoid test rig with idle and walk clips for Phase 2 loader benchmark
+assets/test_models/humanoid_test.iqm,NATION SIMULATOR (procedural generator),CC0-1.0,tools/generate_test_models.py,12-bone humanoid test rig with idle and walk clips for Phase 2 loader benchmark
