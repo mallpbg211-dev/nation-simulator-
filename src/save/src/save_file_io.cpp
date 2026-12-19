@@ -1,3 +1,7 @@
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "ns/save/save_file_io.hpp"
 #include "ns/save/save_serializer.hpp"
 

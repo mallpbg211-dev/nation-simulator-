@@ -187,6 +187,21 @@ if(NS_BUILD_APP)
     target_include_directories(ns_platform PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/include
     )
+    if(ANDROID)
+        # NDK android.toolchain.cmake defines ANDROID_NDK (default legacy toolchain);
+        # raylib adds native_app_glue only in its own directory scope, not via PUBLIC target includes.
+        if(DEFINED ANDROID_NDK AND EXISTS "${ANDROID_NDK}/sources/android/native_app_glue")
+            target_include_directories(ns_platform PRIVATE
+                "${ANDROID_NDK}/sources/android/native_app_glue"
+            )
+        elseif(DEFINED CMAKE_ANDROID_NDK AND EXISTS "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
+            target_include_directories(ns_platform PRIVATE
+                "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue"
+            )
+        else()
+            message(FATAL_ERROR "Unable to locate Android NDK native_app_glue directory (ANDROID_NDK='${ANDROID_NDK}')")
+        endif()
+    endif()
     target_link_libraries(ns_platform
         PUBLIC ns_core ns_save
         PRIVATE raylib ns_compile_options
